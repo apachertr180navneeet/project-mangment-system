@@ -6,24 +6,43 @@ use App\Models\Client;
 use App\Models\Package;
 use App\Models\Project;
 use App\Models\Quotation;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class QuotationController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $query = Quotation::with('client');
         if ($q = $request->get('q')) {
-            $query->where('quotation_number', 'like', "%{$q}%")->orWhere('project_name', 'like', "%{$q}%");
+            $query->where(fn ($w) => $w->where('quotation_number', 'like', "%{$q}%")
+                ->orWhere('project_name', 'like', "%{$q}%")
+                ->orWhereHas('client', fn ($c) => $c->where('company', 'like', "%{$q}%")));
         }
         if ($status = $request->get('status')) {
             $query->where('status', $status);
         }
         $quotations = $query->latest()->paginate(10)->withQueryString();
 
-        return view('quotations.index', compact('quotations'));
+        $allQtns = Quotation::all();
+        $stats = [
+            'total' => $allQtns->count(),
+            'sent' => $allQtns->where('status', 'Sent')->count(),
+            'approved' => $allQtns->where('status', 'Approved')->count(),
+            'value' => $allQtns->sum(fn ($qtn) => $qtn->calculateTotals()['grand_total']),
+        ];
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'tableHtml' => view('quotations.partials.table', compact('quotations'))->render(),
+                'stats' => $stats,
+                'total' => $quotations->total(),
+            ]);
+        }
+
+        return view('quotations.index', compact('quotations', 'stats'));
     }
 
     public function create(Request $request): View
@@ -31,7 +50,7 @@ class QuotationController extends Controller
         $clients = Client::orderBy('company')->get();
         $packages = Package::all();
         $selectedPackage = $request->get('pkg') ? Package::find($request->get('pkg')) : null;
-        $nextNumber = 'QTN-2026-' . str_pad((string) (Quotation::count() + 1), 3, '0', STR_PAD_LEFT);
+        $nextNumber = 'QTN-2026-' . str_pad((string) ((Quotation::withTrashed()->max('id') ?? 0) + 1), 3, '0', STR_PAD_LEFT);
 
         return view('quotations.form', ['quotation' => null, 'clients' => $clients, 'packages' => $packages, 'selectedPackage' => $selectedPackage, 'nextNumber' => $nextNumber]);
     }
@@ -39,7 +58,7 @@ class QuotationController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->parseQuotationRequest($request);
-        $data['quotation_number'] = $request->input('quotation_number') ?: ('QTN-2026-' . str_pad((string) (Quotation::count() + 1), 3, '0', STR_PAD_LEFT));
+        $data['quotation_number'] = $request->input('quotation_number') ?: ('QTN-2026-' . str_pad((string) ((Quotation::withTrashed()->max('id') ?? 0) + 1), 3, '0', STR_PAD_LEFT));
         $data['revisions'] = [['version' => 'v1.0', 'date' => $data['quotation_date'], 'note' => 'Initial proposal']];
 
         $quotation = Quotation::create($data);
@@ -76,16 +95,31 @@ class QuotationController extends Controller
         return redirect()->route('quotations.preview', $quotation)->with('success', 'Quotation updated.');
     }
 
-    public function destroy(Quotation $quotation): RedirectResponse
+    public function destroy(Request $request, Quotation $quotation): RedirectResponse|JsonResponse
     {
         $quotation->delete();
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Quotation deleted successfully.',
+            ]);
+        }
 
         return redirect()->route('quotations.index')->with('success', 'Quotation deleted.');
     }
 
-    public function updateStatus(Request $request, Quotation $quotation): RedirectResponse
+    public function updateStatus(Request $request, Quotation $quotation): RedirectResponse|JsonResponse
     {
-        $quotation->update(['status' => $request->validate(['status' => 'required|string'])['status']]);
+        $status = $request->validate(['status' => 'required|in:Draft,Sent,Approved,Rejected'])['status'];
+        $quotation->update(['status' => $status]);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => "{$quotation->quotation_number} marked as {$status}.",
+            ]);
+        }
 
         return back()->with('success', 'Quotation status updated.');
     }

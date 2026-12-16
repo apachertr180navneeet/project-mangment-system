@@ -184,4 +184,45 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($user)->deleteJson('/masters/' . $ind->json('master.id'))
             ->assertStatus(200)->assertJson(['success' => true]);
     }
+
+    public function test_quotations_create_and_ajax_reload(): void
+    {
+        $this->seed();
+        $user = User::where('email', 'navneet@gsgwebsoft.com')->firstOrFail();
+
+        $client = $this->actingAs($user)->postJson('/clients', [
+            'name' => 'Rajesh Sharma',
+            'company' => 'Sharma Exports',
+            'mobile' => '9898989898',
+        ])->json('client');
+
+        $this->actingAs($user)->get('/quotations/create')->assertStatus(200)->assertSee('Create Quotation');
+
+        $this->actingAs($user)->post('/quotations', [
+            'quotation_date' => '2026-12-16',
+            'expiry_date' => '2027-01-15',
+            'client_id' => $client['id'],
+            'project_name' => 'ERP Portal',
+            'pricing_type' => 'Custom Module Pricing',
+            'item_name' => ['Core ERP'],
+            'item_qty' => [1],
+            'item_price' => [150000],
+            'gst_enabled' => 1,
+            'gst_percent' => 18,
+            'status' => 'Draft',
+        ])->assertRedirect();
+
+        $qtnId = \App\Models\Quotation::first()->id;
+
+        $this->actingAs($user)->postJson("/quotations/{$qtnId}/status", ['status' => 'Sent'])
+            ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->getJson('/quotations')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'stats', 'total']);
+
+        $this->actingAs($user)->deleteJson("/quotations/{$qtnId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('quotations', ['id' => $qtnId]);
+    }
 }
