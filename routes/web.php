@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::get('leads/followups', [LeadController::class, 'followups'])->name('leads.followups');
     Route::post('leads/{lead}/convert', [LeadController::class, 'convert'])->name('leads.convert');
     Route::patch('leads/{lead}/status', [LeadController::class, 'updateStatus'])->name('leads.status');
+    Route::patch('leads/{lead}/followup', [LeadController::class, 'updateFollowup'])->name('leads.followup');
     Route::resource('leads', LeadController::class);
 
     Route::resource('clients', ClientController::class);

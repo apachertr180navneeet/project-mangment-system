@@ -147,13 +147,66 @@ class LeadController extends Controller
         return redirect()->route('leads.index')->with('success', 'Lead deleted.');
     }
 
-    public function followups(): View
+    public function followups(Request $request): View|JsonResponse
     {
-        $leads = Lead::whereNotIn('status', ['Converted', 'Lost'])
-            ->orderBy('follow_up_date')
-            ->get();
+        $filter = $request->get('filter', 'all');
+        $today = now()->toDateString();
 
-        return view('leads.followups', compact('leads'));
+        $baseQuery = Lead::whereNotIn('status', ['Converted', 'Lost']);
+        $counts = [
+            'all' => (clone $baseQuery)->count(),
+            'due' => (clone $baseQuery)->whereNotNull('follow_up_date')->where('follow_up_date', '<=', $today)->count(),
+            'upcoming' => (clone $baseQuery)->whereNotNull('follow_up_date')->where('follow_up_date', '>', $today)->count(),
+            'unscheduled' => (clone $baseQuery)->whereNull('follow_up_date')->count(),
+        ];
+
+        $query = clone $baseQuery;
+        if ($filter === 'due') {
+            $query->whereNotNull('follow_up_date')->where('follow_up_date', '<=', $today);
+        } elseif ($filter === 'upcoming') {
+            $query->whereNotNull('follow_up_date')->where('follow_up_date', '>', $today);
+        } elseif ($filter === 'unscheduled') {
+            $query->whereNull('follow_up_date');
+        }
+
+        if ($q = $request->get('q')) {
+            $query->where(fn ($w) => $w->where('lead_code', 'like', "%{$q}%")
+                ->orWhere('client_name', 'like', "%{$q}%")
+                ->orWhere('company', 'like', "%{$q}%"));
+        }
+
+        $leads = $query->orderByRaw('follow_up_date IS NULL, follow_up_date ASC')->get();
+        $allOpenLeads = Lead::whereNotIn('status', ['Converted', 'Lost'])->orderBy('company')->get();
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'tableHtml' => view('leads.partials.followups-table', compact('leads'))->render(),
+                'counts' => $counts,
+            ]);
+        }
+
+        return view('leads.followups', compact('leads', 'counts', 'filter', 'allOpenLeads'));
+    }
+
+    public function updateFollowup(Request $request, Lead $lead): JsonResponse
+    {
+        $data = $request->validate([
+            'follow_up_date' => ['required', 'date'],
+            'status' => ['required', 'in:New,Contacted,Follow-up,Quotation Sent,Converted,Lost'],
+            'notes' => ['nullable', 'string'],
+        ]);
+
+        $lead->update([
+            'follow_up_date' => $data['follow_up_date'],
+            'status' => $data['status'],
+            'notes' => $data['notes'] ?? $lead->notes,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Follow-up scheduled for {$lead->company} on {$lead->follow_up_date}.",
+            'lead' => $lead,
+        ]);
     }
 
     public function convert(Lead $lead): RedirectResponse

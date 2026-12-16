@@ -8,8 +8,7 @@
           <th>Lead ID</th>
           <th>Client &amp; Company</th>
           <th>Category &amp; Source</th>
-          <th>Budget</th>
-          <th>Follow-up</th>
+          <th>Industry</th>
           <th>Status</th>
           <th class="text-end">Actions</th>
         </tr>
@@ -26,11 +25,10 @@
               <div class="small text-muted">{{ $l->client_name }} &bull; {{ $l->mobile }}</div>
             </td>
             <td>
-              <div>{{ $l->category }}</div>
-              <div class="small text-muted">{{ $l->source }}</div>
+              <div>{{ $l->category ?: '-' }}</div>
+              <div class="small text-muted">{{ $l->source ?: '-' }}</div>
             </td>
-            <td class="fw-semibold">{{ ErpHelper::inr($l->budget) }}</td>
-            <td class="text-muted">{{ $l->follow_up_date ?: '-' }}</td>
+            <td class="text-muted">{{ $l->industry_type ?: '-' }}</td>
             <td>
               <select class="form-select form-select-sm lead-status-select"
                       data-url="{{ route('leads.status', $l) }}"

@@ -11,8 +11,9 @@
       <div class="small text-muted">Lead Date: {{ $lead->lead_date }} &bull; Source: {{ $lead->source }}</div>
     </div>
     <div class="d-flex flex-wrap gap-2">
-      <a href="{{ ErpHelper::whatsappUrl($lead->whatsapp ?: $lead->mobile, 'Hello ' . $lead->client_name . ', regarding ' . $lead->category . ' from GSG WebSoft Solutions.') }}" target="_blank" class="btn btn-sm btn-success"><i class="bi bi-whatsapp me-1"></i>WhatsApp</a>
-      <a href="{{ route('leads.edit', $lead) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <a href="{{ ErpHelper::whatsappUrl($lead->whatsapp ?: $lead->mobile, 'Hello ' . $lead->client_name . ', regarding ' . ($lead->category ?: 'your inquiry') . ' from GSG WebSoft Solutions.') }}" target="_blank" class="btn btn-sm btn-success"><i data-lucide="message-circle" class="me-1"></i>WhatsApp</a>
+      <a href="{{ route('leads.followups') }}" class="btn btn-sm btn-outline-secondary"><i data-lucide="calendar-check" class="me-1"></i>Follow-ups</a>
+      <a href="{{ route('leads.edit', $lead) }}" class="btn btn-sm btn-outline-primary"><i data-lucide="pencil" class="me-1"></i>Edit</a>
       @if($lead->status !== 'Converted')
         <form method="POST" action="{{ route('leads.convert', $lead) }}">
           @csrf
@@ -31,10 +32,10 @@
           <table class="table table-sm table-borderless mb-0">
             <tr><th class="text-muted" width="40%">Client Name</th><td>{{ $lead->client_name }}</td></tr>
             <tr><th class="text-muted">Mobile</th><td>{{ $lead->mobile }}</td></tr>
-            <tr><th class="text-muted">Email</th><td>{{ $lead->email }}</td></tr>
-            <tr><th class="text-muted">Category</th><td>{{ $lead->category }}</td></tr>
-            <tr><th class="text-muted">Budget</th><td class="fw-bold text-primary">{{ ErpHelper::inr($lead->budget) }}</td></tr>
-            <tr><th class="text-muted">Follow-up Date</th><td>{{ $lead->follow_up_date }}</td></tr>
+            <tr><th class="text-muted">Email</th><td>{{ $lead->email ?: '-' }}</td></tr>
+            <tr><th class="text-muted">Category</th><td>{{ $lead->category ?: '-' }}</td></tr>
+            <tr><th class="text-muted">Industry Type</th><td>{{ $lead->industry_type ?: '-' }}</td></tr>
+            <tr><th class="text-muted">Source</th><td>{{ $lead->source ?: '-' }}</td></tr>
           </table>
           <hr>
           <div class="small fw-semibold mb-1">Description</div>
@@ -47,16 +48,19 @@
 
     <div class="col-lg-7">
       <div class="erp-card mb-3">
-        <div class="erp-card-header"><h6 class="erp-card-title">Activity Timeline</h6></div>
+        <div class="erp-card-header">
+          <h6 class="erp-card-title">Activity Timeline</h6>
+          <a href="{{ route('leads.followups') }}" class="btn btn-sm btn-light border">Manage Follow-ups</a>
+        </div>
         <div class="erp-card-body">
           <div class="erp-timeline">
             <div class="erp-timeline-item">
-              <div class="fw-semibold small">Lead Created via {{ $lead->source }}</div>
+              <div class="fw-semibold small">Lead Created via {{ $lead->source ?: 'Direct' }}</div>
               <div class="small text-muted">{{ $lead->lead_date }}</div>
             </div>
             <div class="erp-timeline-item">
-              <div class="fw-semibold small">Next Scheduled Follow-up</div>
-              <div class="small text-muted">{{ $lead->follow_up_date }} &bull; Status: {{ $lead->status }}</div>
+              <div class="fw-semibold small">Current Pipeline Stage</div>
+              <div class="small text-muted">Status: {{ $lead->status }} &bull; Tracked in <a href="{{ route('leads.followups') }}">Follow-ups</a></div>
             </div>
           </div>
         </div>
