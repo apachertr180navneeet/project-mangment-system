@@ -18,7 +18,7 @@
     }
     .login-card {
       width: 100%;
-      max-width: 440px;
+      max-width: 420px;
       background: #FFFFFF;
       border: 1px solid #E2E8F0;
       border-radius: 12px;
@@ -38,50 +38,23 @@
     <div class="login-header">
       <div class="erp-brand-logo mx-auto mb-2" style="width:44px;height:44px;font-size:1.2rem;">G</div>
       <h5 class="fw-bold mb-1">GSG WebSoft Solutions</h5>
-      <div class="small text-secondary" style="color:#94A3B8 !important;">CRM &amp; Project Management ERP</div>
+      <div class="small" style="color:#94A3B8;">CRM &amp; Project Management ERP</div>
     </div>
 
     <div class="p-4">
-      <ul class="nav nav-pills nav-fill mb-3 bg-light p-1 rounded" role="tablist">
-        <li class="nav-item"><button class="nav-link active py-1 small fw-semibold" data-bs-toggle="tab" data-bs-target="#tabOwner" type="button">Owner / Admin Login</button></li>
-        <li class="nav-item"><button class="nav-link py-1 small fw-semibold" data-bs-toggle="tab" data-bs-target="#tabClient" type="button">Client Portal Login</button></li>
-      </ul>
-
-      <div class="tab-content">
-        <!-- Owner Login -->
-        <div class="tab-pane fade show active" id="tabOwner">
-          <form id="ownerLoginForm">
-            <div class="mb-3">
-              <label class="form-label small fw-semibold">Email Address</label>
-              <input type="email" id="ownerEmail" class="form-control" value="raghav@gsgwebsoft.in" required>
-            </div>
-            <div class="mb-3">
-              <label class="form-label small fw-semibold">Password</label>
-              <input type="password" id="ownerPass" class="form-control" value="demo1234" required>
-            </div>
-            <button type="submit" class="btn btn-primary w-100 fw-semibold">
-              <i class="bi bi-box-arrow-in-right me-1"></i>Sign In to Dashboard
-            </button>
-          </form>
+      <form id="ownerLoginForm">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Email Address</label>
+          <input type="email" id="ownerEmail" class="form-control" value="raghav@gsgwebsoft.in" required>
         </div>
-
-        <!-- Client Login -->
-        <div class="tab-pane fade" id="tabClient">
-          <form id="clientLoginForm">
-            <div class="mb-3">
-              <label class="form-label small fw-semibold">Select Client Account (Demo)</label>
-              <select id="clientSelect" class="form-select"></select>
-            </div>
-            <div class="mb-3">
-              <label class="form-label small fw-semibold">Portal PIN / Password</label>
-              <input type="password" class="form-control" value="client123" required>
-            </div>
-            <button type="submit" class="btn btn-primary w-100 fw-semibold">
-              <i class="bi bi-person-badge me-1"></i>Enter Client Portal
-            </button>
-          </form>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Password</label>
+          <input type="password" id="ownerPass" class="form-control" value="demo1234" required>
         </div>
-      </div>
+        <button type="submit" class="btn btn-primary w-100 fw-semibold">
+          <i class="bi bi-box-arrow-in-right me-1"></i>Sign In to Dashboard
+        </button>
+      </form>
 
       <div class="text-center mt-3 pt-3 border-top small text-muted">
         Demo Prototype &bull; Pre-filled credentials ready to sign in
@@ -89,33 +62,16 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="assets/js/data.js"></script>
   <script>
-    const db = window.ERPData.loadDB();
-    document.getElementById('clientSelect').innerHTML = db.clients.map(c =>
-      `<option value="${c.id}">${c.company} (${c.contactPerson})</option>`
-    ).join('');
-
     document.getElementById('ownerLoginForm').addEventListener('submit', function (e) {
       e.preventDefault();
+      const db = window.ERPData.loadDB();
       db.meta.currentRole = 'Super Admin';
       db.meta.currentUser = 'Raghavendra Sharma';
       window.ERPData.saveDB(db);
       localStorage.setItem('gsg_logged_in', 'owner');
       window.location.href = 'index.html';
-    });
-
-    document.getElementById('clientLoginForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      const cid = document.getElementById('clientSelect').value;
-      const cl = db.clients.find(c => c.id === cid);
-      db.meta.currentRole = 'Client';
-      db.meta.currentClientId = cid;
-      if (cl) db.meta.currentUser = cl.contactPerson;
-      window.ERPData.saveDB(db);
-      localStorage.setItem('gsg_logged_in', 'client');
-      window.location.href = 'pages/client-portal/dashboard.html';
     });
   </script>
 </body>

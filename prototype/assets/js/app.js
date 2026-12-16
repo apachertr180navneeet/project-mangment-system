@@ -39,27 +39,7 @@
     { section: 'REPORTS' },
     { id: 'business-reports', label: 'Business Reports', icon: 'bi-graph-up-arrow', href: 'pages/reports/business-reports.html' },
     { id: 'project-reports', label: 'Project Reports', icon: 'bi-bar-chart-line', href: 'pages/reports/project-reports.html' },
-    { id: 'financial-reports', label: 'Financial Reports', icon: 'bi-pie-chart', href: 'pages/reports/financial-reports.html' },
-
-    { section: 'CLIENT PORTAL' },
-    { id: 'cp-dashboard', label: 'Client Dashboard', icon: 'bi-house-door', href: 'pages/client-portal/dashboard.html' },
-    { id: 'cp-projects', label: 'My Projects', icon: 'bi-folder2-open', href: 'pages/client-portal/projects.html' },
-    { id: 'cp-quotations', label: 'Quotations', icon: 'bi-file-earmark-check', href: 'pages/client-portal/quotations.html' },
-    { id: 'cp-invoices', label: 'Invoices', icon: 'bi-receipt-cutoff', href: 'pages/client-portal/invoices.html' },
-    { id: 'cp-payments', label: 'Payments', icon: 'bi-credit-card', href: 'pages/client-portal/payments.html' },
-    { id: 'cp-feedback', label: 'Feedback', icon: 'bi-chat-heart', href: 'pages/client-portal/feedback.html' }
-  ];
-
-  const CLIENT_PORTAL_MENU = [
-    { section: 'CLIENT PORTAL' },
-    { id: 'cp-dashboard', label: 'Client Dashboard', icon: 'bi-house-door', href: 'pages/client-portal/dashboard.html' },
-    { id: 'cp-projects', label: 'My Projects', icon: 'bi-folder2-open', href: 'pages/client-portal/projects.html' },
-    { id: 'cp-quotations', label: 'Quotations', icon: 'bi-file-earmark-check', href: 'pages/client-portal/quotations.html' },
-    { id: 'cp-invoices', label: 'Invoices', icon: 'bi-receipt-cutoff', href: 'pages/client-portal/invoices.html' },
-    { id: 'cp-payments', label: 'Payment History', icon: 'bi-credit-card', href: 'pages/client-portal/payments.html' },
-    { id: 'cp-feedback', label: 'Feedback & Messages', icon: 'bi-chat-heart', href: 'pages/client-portal/feedback.html' },
-    { section: 'SWITCH VIEW' },
-    { id: 'dashboard', label: 'Back to ERP Admin', icon: 'bi-arrow-left-circle', href: 'index.html' }
+    { id: 'financial-reports', label: 'Financial Reports', icon: 'bi-pie-chart', href: 'pages/reports/financial-reports.html' }
   ];
 
   function getBase() {
@@ -179,10 +159,8 @@
     const pageId = document.body.getAttribute('data-page') || 'dashboard';
     const pageTitle = document.body.getAttribute('data-title') || 'Dashboard';
     const breadcrumb = document.body.getAttribute('data-breadcrumb') || pageTitle;
-    const isPortal = document.body.getAttribute('data-portal') === 'client';
 
-    const menu = isPortal ? CLIENT_PORTAL_MENU : SIDEBAR_MENU;
-    const navHtml = menu.map(item => {
+    const navHtml = SIDEBAR_MENU.map(item => {
       if (item.section) {
         return `<div class="erp-nav-section">${item.section}</div>`;
       }
@@ -204,13 +182,7 @@
       </a>
     `).join('');
 
-    const rolesOptions = db.roles.map(r => `<option value="${r.name}" ${db.meta.currentRole === r.name ? 'selected' : ''}>${r.name}</option>`).join('');
-
-    const clientSwitcherHtml = isPortal ? `
-      <select id="erpClientSwitcher" class="form-select form-select-sm" style="width:auto;max-width:200px;" title="Switch Demo Client">
-        ${db.clients.map(c => `<option value="${c.id}" ${db.meta.currentClientId === c.id ? 'selected' : ''}>${escapeHtml(c.company)}</option>`).join('')}
-      </select>
-    ` : '';
+    const rolesOptions = db.roles.filter(r => r.name !== 'Client').map(r => `<option value="${r.name}" ${db.meta.currentRole === r.name ? 'selected' : ''}>${r.name}</option>`).join('');
 
     const mainContentEl = document.getElementById('erp-page-content');
     const existingHtml = mainContentEl ? mainContentEl.innerHTML : '';
@@ -219,11 +191,11 @@
       <div class="erp-sidebar-backdrop" id="erpSidebarBackdrop"></div>
       <div class="erp-wrapper">
         <aside class="erp-sidebar" id="erpSidebar">
-          <a href="${resolveUrl(isPortal ? 'pages/client-portal/dashboard.html' : 'index.html')}" class="erp-sidebar-brand">
+          <a href="${resolveUrl('index.html')}" class="erp-sidebar-brand">
             <div class="erp-brand-logo">G</div>
             <div class="erp-brand-text">
               <div class="erp-brand-title">GSG WebSoft</div>
-              <div class="erp-brand-sub">${isPortal ? 'Client Portal' : 'CRM & Project ERP'}</div>
+              <div class="erp-brand-sub">CRM &amp; Project ERP</div>
             </div>
           </a>
           <nav class="erp-sidebar-nav">${navHtml}</nav>
@@ -245,7 +217,6 @@
             </div>
 
             <div class="erp-topbar-right">
-              ${clientSwitcherHtml}
               <div class="d-none d-md-flex align-items-center gap-2">
                 <span class="erp-role-badge"><i class="bi bi-shield-check me-1"></i>${escapeHtml(db.meta.currentRole)}</span>
               </div>
@@ -281,7 +252,6 @@
                     <label class="form-label small fw-semibold mb-1">Switch Demo Role</label>
                     <select class="form-select form-select-sm" id="erpRoleSwitcher">${rolesOptions}</select>
                   </div>
-                  <a class="dropdown-item rounded small" href="${resolveUrl('pages/client-portal/dashboard.html')}"><i class="bi bi-person-badge me-2"></i>Client Portal Demo</a>
                   <a class="dropdown-item rounded small" href="${resolveUrl('pages/dashboard/sitemap.html')}"><i class="bi bi-grid-3x3-gap me-2"></i>Prototype Page Index</a>
                   <div class="dropdown-divider"></div>
                   <button class="dropdown-item rounded small text-warning" id="erpResetDemoBtn" type="button"><i class="bi bi-arrow-counterclockwise me-2"></i>Reset Demo Data</button>
@@ -348,23 +318,7 @@
         db.meta.currentRole = e.target.value;
         window.ERPData.saveDB(db);
         toast(`Switched role to ${e.target.value}`, 'info');
-        setTimeout(() => {
-          if (e.target.value === 'Client') {
-            window.location.href = resolveUrl('pages/client-portal/dashboard.html');
-          } else {
-            window.location.reload();
-          }
-        }, 500);
-      });
-    }
-
-    const clientSwitcher = document.getElementById('erpClientSwitcher');
-    if (clientSwitcher) {
-      clientSwitcher.addEventListener('change', (e) => {
-        const db = window.ERPData.loadDB();
-        db.meta.currentClientId = e.target.value;
-        window.ERPData.saveDB(db);
-        window.location.reload();
+        setTimeout(() => window.location.reload(), 500);
       });
     }
 
