@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Client;
+use App\Models\Lead;
+use App\Models\Project;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class LeadController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $query = Lead::query();
+        if ($q = $request->get('q')) {
+            $query->where(fn ($w) => $w->where('lead_code', 'like', "%{$q}%")
+                ->orWhere('client_name', 'like', "%{$q}%")
+                ->orWhere('company', 'like', "%{$q}%")
+                ->orWhere('mobile', 'like', "%{$q}%"));
+        }
+        if ($status = $request->get('status')) {
+            $query->where('status', $status);
+        }
+        if ($source = $request->get('source')) {
+            $query->where('source', $source);
+        }
+
+        $leads = $query->latest()->paginate(10)->withQueryString();
+
+        return view('leads.index', compact('leads'));
+    }
+
+    public function create(): View
+    {
+        $nextCode = 'LD-' . (1000 + Lead::count() + 1);
+
+        return view('leads.form', ['lead' => null, 'nextCode' => $nextCode]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        $data['lead_code'] = $request->input('lead_code') ?: ('LD-' . (1000 + Lead::count() + 1));
+        $data['whatsapp'] = $data['whatsapp'] ?: ('91' . preg_replace('/\D+/', '', $data['mobile']));
+
+        $lead = Lead::create($data);
+
+        return redirect()->route('leads.show', $lead)->with('success', 'Lead created successfully.');
+    }
+
+    public function show(Lead $lead): View
+    {
+        $client = Client::where('company', $lead->company)->first();
+        $quotations = $client ? $client->quotations : collect();
+
+        return view('leads.show', compact('lead', 'quotations'));
+    }
+
+    public function edit(Lead $lead): View
+    {
+        return view('leads.form', ['lead' => $lead, 'nextCode' => $lead->lead_code]);
+    }
+
+    public function update(Request $request, Lead $lead): RedirectResponse
+    {
+        $data = $this->validated($request);
+        $lead->update($data);
+
+        return redirect()->route('leads.show', $lead)->with('success', 'Lead updated successfully.');
+    }
+
+    public function destroy(Lead $lead): RedirectResponse
+    {
+        $lead->delete();
+
+        return redirect()->route('leads.index')->with('success', 'Lead deleted.');
+    }
+
+    public function followups(): View
+    {
+        $leads = Lead::whereNotIn('status', ['Converted', 'Lost'])
+            ->orderBy('follow_up_date')
+            ->get();
+
+        return view('leads.followups', compact('leads'));
+    }
+
+    public function convert(Lead $lead): RedirectResponse
+    {
+        $lead->update(['status' => 'Converted']);
+
+        $client = Client::firstOrCreate(
+            ['company' => $lead->company],
+            [
+                'code' => 'GSG-C' . str_pad((string) (Client::count() + 1), 2, '0', STR_PAD_LEFT),
+                'name' => $lead->client_name,
+                'contact_person' => $lead->client_name,
+                'mobile' => $lead->mobile,
+                'whatsapp' => $lead->whatsapp ?: ('91' . $lead->mobile),
+                'email' => $lead->email,
+                'address' => 'India',
+                'type' => 'Enterprise',
+                'status' => 'Active',
+            ]
+        );
+
+        $project = Project::create([
+            'code' => 'GSG-P' . str_pad((string) (Project::count() + 1), 2, '0', STR_PAD_LEFT),
+            'name' => $lead->category . ' - ' . $lead->company,
+            'client_id' => $client->id,
+            'lead_id' => $lead->id,
+            'received_date' => now()->toDateString(),
+            'approval_date' => now()->toDateString(),
+            'start_date' => now()->toDateString(),
+            'expected_delivery' => now()->addDays(45)->toDateString(),
+            'amount' => $lead->budget,
+            'priority' => 'High',
+            'status' => 'New',
+            'progress' => 0,
+            'description' => $lead->description,
+        ]);
+
+        return redirect()->route('projects.show', $project)->with('success', 'Lead converted to Client & Project!');
+    }
+
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'lead_date' => ['required', 'date'],
+            'client_name' => ['required', 'string', 'max:255'],
+            'company' => ['required', 'string', 'max:255'],
+            'mobile' => ['required', 'string', 'max:20'],
+            'whatsapp' => ['nullable', 'string', 'max:25'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'source' => ['required', 'string'],
+            'category' => ['required', 'string'],
+            'budget' => ['required', 'numeric', 'min:0'],
+            'follow_up_date' => ['nullable', 'date'],
+            'status' => ['required', 'string'],
+            'description' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string'],
+        ]);
+    }
+}

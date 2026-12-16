@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Client;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class ClientController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $query = Client::query();
+        if ($q = $request->get('q')) {
+            $query->where(fn ($w) => $w->where('code', 'like', "%{$q}%")
+                ->orWhere('company', 'like', "%{$q}%")
+                ->orWhere('name', 'like', "%{$q}%")
+                ->orWhere('gstin', 'like', "%{$q}%"));
+        }
+        if ($status = $request->get('status')) {
+            $query->where('status', $status);
+        }
+        $clients = $query->latest()->paginate(10)->withQueryString();
+
+        return view('clients.index', compact('clients'));
+    }
+
+    public function create(): View
+    {
+        $nextCode = 'GSG-C' . str_pad((string) (Client::count() + 1), 2, '0', STR_PAD_LEFT);
+
+        return view('clients.form', ['client' => null, 'nextCode' => $nextCode]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        $data['code'] = $request->input('code') ?: ('GSG-C' . str_pad((string) (Client::count() + 1), 2, '0', STR_PAD_LEFT));
+        $data['whatsapp'] = $data['whatsapp'] ?: ('91' . preg_replace('/\D+/', '', $data['mobile']));
+
+        $client = Client::create($data);
+
+        return redirect()->route('clients.show', $client)->with('success', 'Client saved successfully.');
+    }
+
+    public function show(Client $client): View
+    {
+        $client->load(['projects', 'quotations', 'invoices', 'payments', 'whatsappLogs']);
+
+        return view('clients.show', compact('client'));
+    }
+
+    public function edit(Client $client): View
+    {
+        return view('clients.form', ['client' => $client, 'nextCode' => $client->code]);
+    }
+
+    public function update(Request $request, Client $client): RedirectResponse
+    {
+        $client->update($this->validated($request));
+
+        return redirect()->route('clients.show', $client)->with('success', 'Client updated successfully.');
+    }
+
+    public function destroy(Client $client): RedirectResponse
+    {
+        $client->delete();
+
+        return redirect()->route('clients.index')->with('success', 'Client deleted.');
+    }
+
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'company' => ['required', 'string', 'max:255'],
+            'contact_person' => ['required', 'string', 'max:255'],
+            'mobile' => ['required', 'string', 'max:20'],
+            'whatsapp' => ['nullable', 'string', 'max:25'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'gstin' => ['nullable', 'string', 'max:30'],
+            'type' => ['required', 'string'],
+            'status' => ['required', 'string'],
+            'address' => ['nullable', 'string'],
+        ]);
+    }
+}
