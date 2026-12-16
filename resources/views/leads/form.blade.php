@@ -1,55 +1,71 @@
 @extends('layouts.app')
 
-@section('title', $lead ? 'Edit Lead' : 'Add Lead')
-@section('breadcrumb', 'CRM & Sales / Leads / ' . ($lead ? 'Edit' : 'Add'))
+@section('title', $lead ? 'Edit Lead' : 'New Lead')
+@section('breadcrumb', 'CRM / Leads / ' . ($lead ? 'Edit' : 'New'))
 
 @section('content')
-  <div class="erp-card">
-    <div class="erp-card-header">
-      <h6 class="erp-card-title">{{ $lead ? 'Edit Lead: ' . $lead->lead_code : 'Add New Lead' }}</h6>
-      <a href="{{ route('leads.index') }}" class="btn btn-sm btn-outline-secondary">Back</a>
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h4 class="fw-bold mb-0" style="letter-spacing:-0.02em;">{{ $lead ? 'Edit Lead: ' . $lead->lead_code : 'Add New Lead' }}</h4>
+      <div class="small text-muted">Capture client contact details, budget, and project requirements.</div>
     </div>
-    <div class="erp-card-body">
-      <form method="POST" action="{{ $lead ? route('leads.update', $lead) : route('leads.store') }}" class="row g-3">
-        @csrf
-        @if($lead) @method('PUT') @endif
-        <div class="col-md-3"><label class="form-label small fw-semibold">Lead ID</label><input type="text" name="lead_code" class="form-control" value="{{ $nextCode }}" readonly></div>
-        <div class="col-md-3"><label class="form-label small fw-semibold">Lead Date *</label><input type="date" name="lead_date" class="form-control" value="{{ old('lead_date', $lead?->lead_date ?? now()->toDateString()) }}" required></div>
-        <div class="col-md-3"><label class="form-label small fw-semibold">Client Name *</label><input type="text" name="client_name" class="form-control" value="{{ old('client_name', $lead?->client_name) }}" required></div>
-        <div class="col-md-3"><label class="form-label small fw-semibold">Company Name *</label><input type="text" name="company" class="form-control" value="{{ old('company', $lead?->company) }}" required></div>
-        <div class="col-md-3"><label class="form-label small fw-semibold">Mobile Number *</label><input type="text" name="mobile" class="form-control" value="{{ old('mobile', $lead?->mobile) }}" required></div>
-        <div class="col-md-3"><label class="form-label small fw-semibold">WhatsApp Number</label><input type="text" name="whatsapp" class="form-control" value="{{ old('whatsapp', $lead?->whatsapp) }}"></div>
-        <div class="col-md-3"><label class="form-label small fw-semibold">Email</label><input type="email" name="email" class="form-control" value="{{ old('email', $lead?->email) }}"></div>
+    <a href="{{ route('leads.index') }}" class="btn btn-sm btn-outline-secondary"><i data-lucide="arrow-left" class="me-1"></i>Back</a>
+  </div>
+
+  <form method="POST" action="{{ $lead ? route('leads.update', $lead) : route('leads.store') }}">
+    @csrf
+    @if($lead) @method('PUT') @endif
+
+    <div class="erp-card mb-3">
+      <div class="erp-card-header"><h6 class="erp-card-title">Client &amp; Contact Information</h6></div>
+      <div class="erp-card-body row g-3">
+        <div class="col-md-3"><label class="form-label">Lead ID</label><input type="text" name="lead_code" class="form-control bg-light" value="{{ $nextCode }}" readonly></div>
+        <div class="col-md-3"><label class="form-label">Lead Date <span class="text-danger">*</span></label><input type="date" name="lead_date" class="form-control" value="{{ old('lead_date', $lead?->lead_date ?? now()->toDateString()) }}" required></div>
+        <div class="col-md-3"><label class="form-label">Client Name <span class="text-danger">*</span></label><input type="text" name="client_name" class="form-control" placeholder="e.g. Amitabh Mehta" value="{{ old('client_name', $lead?->client_name) }}" required></div>
+        <div class="col-md-3"><label class="form-label">Company Name <span class="text-danger">*</span></label><input type="text" name="company" class="form-control" placeholder="e.g. ABC Technologies" value="{{ old('company', $lead?->company) }}" required></div>
+        <div class="col-md-4"><label class="form-label">Mobile Number <span class="text-danger">*</span></label><input type="text" name="mobile" class="form-control" placeholder="10-digit mobile" value="{{ old('mobile', $lead?->mobile) }}" required></div>
+        <div class="col-md-4"><label class="form-label">WhatsApp Number</label><input type="text" name="whatsapp" class="form-control" placeholder="e.g. 919810011223" value="{{ old('whatsapp', $lead?->whatsapp) }}"></div>
+        <div class="col-md-4"><label class="form-label">Email Address</label><input type="email" name="email" class="form-control" placeholder="client@company.com" value="{{ old('email', $lead?->email) }}"></div>
+      </div>
+    </div>
+
+    <div class="erp-card mb-3">
+      <div class="erp-card-header"><h6 class="erp-card-title">Opportunity &amp; Follow-up</h6></div>
+      <div class="erp-card-body row g-3">
         <div class="col-md-3">
-          <label class="form-label small fw-semibold">Lead Source</label>
+          <label class="form-label">Lead Source</label>
           <select name="source" class="form-select">
             @foreach(['Website','Referral','Google Ads','Instagram','LinkedIn','Cold Call','WhatsApp','IndiaMART'] as $s)
               <option {{ old('source', $lead?->source) === $s ? 'selected' : '' }}>{{ $s }}</option>
             @endforeach
           </select>
         </div>
-        <div class="col-md-4">
-          <label class="form-label small fw-semibold">Project Category</label>
+        <div class="col-md-3">
+          <label class="form-label">Project Category</label>
           <select name="category" class="form-select">
             @foreach(['Company Website Development','School ERP Software','Inventory Management System','Mobile Application','CRM Development','Custom Software'] as $cat)
               <option {{ old('category', $lead?->category) === $cat ? 'selected' : '' }}>{{ $cat }}</option>
             @endforeach
           </select>
         </div>
-        <div class="col-md-3"><label class="form-label small fw-semibold">Estimated Budget (INR) *</label><input type="number" name="budget" class="form-control" value="{{ old('budget', $lead?->budget ?? 100000) }}" required></div>
-        <div class="col-md-2"><label class="form-label small fw-semibold">Follow-up Date</label><input type="date" name="follow_up_date" class="form-control" value="{{ old('follow_up_date', $lead?->follow_up_date ?? now()->addDays(2)->toDateString()) }}"></div>
-        <div class="col-md-3">
-          <label class="form-label small fw-semibold">Lead Status</label>
+        <div class="col-md-2"><label class="form-label">Budget (INR) <span class="text-danger">*</span></label><input type="number" name="budget" class="form-control" value="{{ old('budget', $lead?->budget ?? 100000) }}" required></div>
+        <div class="col-md-2"><label class="form-label">Follow-up Date</label><input type="date" name="follow_up_date" class="form-control" value="{{ old('follow_up_date', $lead?->follow_up_date ?? now()->addDays(2)->toDateString()) }}"></div>
+        <div class="col-md-2">
+          <label class="form-label">Status</label>
           <select name="status" class="form-select">
             @foreach(['New','Contacted','Follow-up','Quotation Sent','Converted','Lost'] as $st)
               <option {{ old('status', $lead?->status ?? 'New') === $st ? 'selected' : '' }}>{{ $st }}</option>
             @endforeach
           </select>
         </div>
-        <div class="col-md-6"><label class="form-label small fw-semibold">Project Description</label><textarea name="description" class="form-control" rows="2">{{ old('description', $lead?->description) }}</textarea></div>
-        <div class="col-md-6"><label class="form-label small fw-semibold">Notes</label><textarea name="notes" class="form-control" rows="2">{{ old('notes', $lead?->notes) }}</textarea></div>
-        <div class="col-12"><button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save Lead</button></div>
-      </form>
+        <div class="col-md-6"><label class="form-label">Project Description</label><textarea name="description" class="form-control" rows="3" placeholder="Brief scope and deliverables...">{{ old('description', $lead?->description) }}</textarea></div>
+        <div class="col-md-6"><label class="form-label">Internal Notes</label><textarea name="notes" class="form-control" rows="3" placeholder="Call notes or next steps...">{{ old('notes', $lead?->notes) }}</textarea></div>
+      </div>
     </div>
-  </div>
+
+    <div class="d-flex justify-content-end gap-2">
+      <a href="{{ route('leads.index') }}" class="btn btn-light border">Cancel</a>
+      <button type="submit" class="btn btn-primary px-4"><i data-lucide="check" class="me-1"></i>Save Lead</button>
+    </div>
+  </form>
 @endsection

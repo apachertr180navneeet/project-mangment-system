@@ -22,7 +22,7 @@
       <main class="erp-content">
         @if(session('success'))
           <div class="alert alert-success alert-dismissible fade show small py-2 no-print" role="alert">
-            <i class="bi bi-check-circle me-1"></i>{{ session('success') }}
+            {{ session('success') }}
             <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
           </div>
         @endif
@@ -41,9 +41,13 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script>
+    if (window.lucide) {
+      lucide.createIcons();
+    }
     const toggleBtn = document.getElementById('erpSidebarToggle');
     const backdrop = document.getElementById('erpSidebarBackdrop');
     if (toggleBtn) {
