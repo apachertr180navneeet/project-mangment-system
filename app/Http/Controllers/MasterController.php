@@ -12,15 +12,31 @@ class MasterController extends Controller
     public function index(Request $request): View|JsonResponse
     {
         $type = $request->get('type', 'category');
-        $items = Master::where('type', $type)->orderBy('name')->get();
+        $query = Master::where('type', $type);
+
+        if ($q = $request->get('q')) {
+            $query->where('name', 'like', "%{$q}%");
+        }
+        if ($status = $request->get('status')) {
+            $query->where('is_active', $status === 'active');
+        }
+
+        $items = $query->orderBy('name')->get();
+        $counts = [
+            'categories' => Master::where('type', 'category')->count(),
+            'sources' => Master::where('type', 'source')->count(),
+            'active' => Master::where('type', $type)->where('is_active', true)->count(),
+            'inactive' => Master::where('type', $type)->where('is_active', false)->count(),
+        ];
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
-                'tableHtml' => view('masters.partials.table', compact('items'))->render(),
+                'tableHtml' => view('masters.partials.table', compact('items', 'type'))->render(),
+                'counts' => $counts,
             ]);
         }
 
-        return view('masters.index', compact('items', 'type'));
+        return view('masters.index', compact('items', 'type', 'counts'));
     }
 
     public function store(Request $request): JsonResponse
@@ -28,12 +44,13 @@ class MasterController extends Controller
         $data = $request->validate([
             'type' => ['required', 'in:category,source'],
             'name' => ['required', 'string', 'max:255'],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
 
         $master = Master::create([
             'type' => $data['type'],
             'name' => trim($data['name']),
-            'is_active' => true,
+            'is_active' => $request->boolean('is_active', true),
         ]);
 
         return response()->json([

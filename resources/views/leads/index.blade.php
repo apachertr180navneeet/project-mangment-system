@@ -14,9 +14,9 @@
       <a href="{{ route('leads.followups') }}" class="btn btn-sm btn-outline-secondary">
         <i data-lucide="calendar-check" class="me-1"></i>Follow-ups
       </a>
-      <button type="button" class="btn btn-sm btn-primary" id="btnOpenAddLead">
+      <a href="{{ route('leads.create') }}" class="btn btn-sm btn-primary">
         <i data-lucide="plus" class="me-1"></i>Add Lead
-      </button>
+      </a>
     </div>
   </div>
 
@@ -84,92 +84,12 @@
       @include('leads.partials.table', ['leads' => $leads])
     </div>
   </div>
-
-  <!-- Add / Edit Lead Modal (AJAX) -->
-  <div class="modal fade" id="leadModal" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <div class="d-flex align-items-center gap-2">
-            <span class="kpi-icon bg-soft-primary" style="width:34px;height:34px;"><i data-lucide="user-plus"></i></span>
-            <div>
-              <h6 class="modal-title fw-semibold mb-0" id="leadModalTitle">Add New Lead</h6>
-              <div class="text-muted" style="font-size:0.74rem;">Fill in client contact and requirement details.</div>
-            </div>
-          </div>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <form id="leadModalForm">
-          <div class="modal-body">
-            <div id="leadFormError" class="alert alert-danger small py-2 d-none"></div>
-            <input type="hidden" id="mLeadId">
-
-            <div class="modal-section-title">Client &amp; Contact</div>
-            <div class="row g-3 mb-4">
-              <div class="col-md-4"><label class="form-label">Lead Date <span class="text-danger">*</span></label><input type="date" id="mLeadDate" name="lead_date" class="form-control" required></div>
-              <div class="col-md-4"><label class="form-label">Client Name <span class="text-danger">*</span></label><input type="text" id="mClientName" name="client_name" class="form-control" placeholder="e.g. Amitabh Mehta" required></div>
-              <div class="col-md-4"><label class="form-label">Company Name <span class="text-danger">*</span></label><input type="text" id="mCompany" name="company" class="form-control" placeholder="e.g. ABC Technologies" required></div>
-              <div class="col-md-4"><label class="form-label">Mobile <span class="text-danger">*</span></label><input type="text" id="mMobile" name="mobile" class="form-control" placeholder="10-digit mobile" required></div>
-              <div class="col-md-4"><label class="form-label">WhatsApp</label><input type="text" id="mWhatsapp" name="whatsapp" class="form-control" placeholder="e.g. 919810011223"></div>
-              <div class="col-md-4"><label class="form-label">Email</label><input type="email" id="mEmail" name="email" class="form-control" placeholder="client@company.com"></div>
-            </div>
-
-            <div class="modal-section-title">Opportunity &amp; Follow-up</div>
-            <div class="row g-3 mb-4">
-              <div class="col-md-4">
-                <div class="d-flex justify-content-between align-items-center">
-                  <label class="form-label mb-1">Lead Source</label>
-                  <a href="{{ route('masters.index', ['type' => 'source']) }}" class="small text-primary text-decoration-none" style="font-size:0.72rem;">+ Manage</a>
-                </div>
-                <select id="mSource" name="source" class="form-select">
-                  <option value="">-- Select Source --</option>
-                  @foreach($sources as $s)<option value="{{ $s }}">{{ $s }}</option>@endforeach
-                </select>
-              </div>
-              <div class="col-md-4">
-                <div class="d-flex justify-content-between align-items-center">
-                  <label class="form-label mb-1">Project Category</label>
-                  <a href="{{ route('masters.index', ['type' => 'category']) }}" class="small text-primary text-decoration-none" style="font-size:0.72rem;">+ Manage</a>
-                </div>
-                <select id="mCategory" name="category" class="form-select">
-                  <option value="">-- Select Category --</option>
-                  @foreach($categories as $c)<option value="{{ $c }}">{{ $c }}</option>@endforeach
-                </select>
-              </div>
-              <div class="col-md-4"><label class="form-label">Estimated Budget (₹) <span class="text-danger">*</span></label><input type="number" id="mBudget" name="budget" class="form-control" value="100000" required></div>
-              <div class="col-md-6"><label class="form-label">Follow-up Date</label><input type="date" id="mFollowUp" name="follow_up_date" class="form-control"></div>
-              <div class="col-md-6">
-                <label class="form-label">Lead Status</label>
-                <select id="mStatus" name="status" class="form-select">
-                  @foreach(['New','Contacted','Follow-up','Quotation Sent','Converted','Lost'] as $st)<option>{{ $st }}</option>@endforeach
-                </select>
-              </div>
-            </div>
-
-            <div class="modal-section-title">Notes &amp; Scope</div>
-            <div class="row g-3">
-              <div class="col-md-6"><label class="form-label">Project Description</label><textarea id="mDescription" name="description" class="form-control" rows="2" placeholder="Brief requirement summary..."></textarea></div>
-              <div class="col-md-6"><label class="form-label">Internal Notes</label><textarea id="mNotes" name="notes" class="form-control" rows="2" placeholder="Follow-up notes..."></textarea></div>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-primary px-4" id="btnSaveLead">
-              <i data-lucide="check" class="me-1"></i>Save Lead
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
 @endsection
 
 @push('scripts')
 <script>
 (function () {
   const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-  const modalEl = document.getElementById('leadModal');
-  const leadModal = new bootstrap.Modal(modalEl);
   let currentUrl = "{{ route('leads.index') }}";
   let searchTimer = null;
 
@@ -203,101 +123,8 @@
     loader.classList.add('d-none');
   }
 
-  const leadValidator = $('#leadModalForm').validate({
-    rules: {
-      lead_date: { required: true },
-      client_name: { required: true, minlength: 2 },
-      company: { required: true, minlength: 2 },
-      mobile: { required: true, digits: true, minlength: 10, maxlength: 13 },
-      whatsapp: { digits: true, minlength: 10, maxlength: 13 },
-      email: { email: true },
-      budget: { required: true, number: true, min: 0 }
-    },
-    messages: {
-      mobile: {
-        required: 'Please enter mobile number',
-        digits: 'Enter digits only',
-        minlength: 'Enter at least 10 digits'
-      }
-    }
-  });
-
-  function openAddModal() {
-    document.getElementById('leadModalTitle').textContent = 'Add New Lead';
-    document.getElementById('leadFormError').classList.add('d-none');
-    document.getElementById('leadModalForm').reset();
-    leadValidator.resetForm();
-    $('#leadModalForm .is-invalid, #leadModalForm .is-valid').removeClass('is-invalid is-valid');
-    document.getElementById('mLeadId').value = '';
-    document.getElementById('mLeadDate').value = new Date().toISOString().slice(0, 10);
-    document.getElementById('mBudget').value = 100000;
-    leadModal.show();
-  }
-
-  function openEditModal(lead) {
-    document.getElementById('leadModalTitle').textContent = `Edit Lead: ${lead.lead_code}`;
-    document.getElementById('leadFormError').classList.add('d-none');
-    leadValidator.resetForm();
-    $('#leadModalForm .is-invalid, #leadModalForm .is-valid').removeClass('is-invalid is-valid');
-    document.getElementById('mLeadId').value = lead.id;
-    document.getElementById('mLeadDate').value = lead.lead_date || '';
-    document.getElementById('mClientName').value = lead.client_name || '';
-    document.getElementById('mCompany').value = lead.company || '';
-    document.getElementById('mMobile').value = lead.mobile || '';
-    document.getElementById('mWhatsapp').value = lead.whatsapp || '';
-    document.getElementById('mEmail').value = lead.email || '';
-    document.getElementById('mSource').value = lead.source || '';
-    document.getElementById('mCategory').value = lead.category || '';
-    document.getElementById('mBudget').value = lead.budget || 0;
-    document.getElementById('mFollowUp').value = lead.follow_up_date || '';
-    document.getElementById('mStatus').value = lead.status || 'New';
-    document.getElementById('mDescription').value = lead.description || '';
-    document.getElementById('mNotes').value = lead.notes || '';
-    leadModal.show();
-  }
-
-  document.getElementById('btnOpenAddLead').addEventListener('click', openAddModal);
-
-  document.getElementById('leadModalForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    if (!$('#leadModalForm').valid()) {
-      return;
-    }
-    const id = document.getElementById('mLeadId').value;
-    const url = id ? `{{ url('leads') }}/${id}` : "{{ route('leads.store') }}";
-    const formData = new FormData(this);
-    if (id) formData.append('_method', 'PUT');
-
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'X-CSRF-TOKEN': csrfToken, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
-      body: formData
-    });
-    const data = await res.json();
-
-    if (!res.ok) {
-      const errBox = document.getElementById('leadFormError');
-      errBox.textContent = data.message || 'Validation failed. Please check your inputs.';
-      errBox.classList.remove('d-none');
-      return;
-    }
-
-    leadModal.hide();
-    toast(data.message);
-    await reloadLeads(currentUrl);
-  });
-
-  // Event delegation for table actions (Edit, Delete, Status Change, Pagination, Empty Add)
+  // Event delegation for table actions (Delete, Status Change, Pagination)
   document.getElementById('leadsTableWrap').addEventListener('click', async function (e) {
-    const emptyBtn = e.target.closest('#emptyAddLeadBtn');
-    if (emptyBtn) { openAddModal(); return; }
-
-    const editBtn = e.target.closest('.btn-edit-lead');
-    if (editBtn) {
-      openEditModal(JSON.parse(editBtn.dataset.lead));
-      return;
-    }
-
     const delBtn = e.target.closest('.btn-delete-lead');
     if (delBtn) {
       const result = await Swal.fire({

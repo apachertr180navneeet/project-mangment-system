@@ -12,9 +12,19 @@
     <a href="{{ route('leads.index') }}" class="btn btn-sm btn-outline-secondary"><i data-lucide="arrow-left" class="me-1"></i>Back</a>
   </div>
 
-  <form method="POST" action="{{ $lead ? route('leads.update', $lead) : route('leads.store') }}">
+  <form id="leadPageForm" method="POST" action="{{ $lead ? route('leads.update', $lead) : route('leads.store') }}" novalidate>
     @csrf
     @if($lead) @method('PUT') @endif
+
+    @if($errors->any())
+      <div class="alert alert-danger small py-2 mb-3">
+        <ul class="mb-0 ps-3">
+          @foreach($errors->all() as $error)
+            <li>{{ $error }}</li>
+          @endforeach
+        </ul>
+      </div>
+    @endif
 
     <div class="erp-card mb-3">
       <div class="erp-card-header"><h6 class="erp-card-title">Client &amp; Contact Information</h6></div>
@@ -73,7 +83,32 @@
 
     <div class="d-flex justify-content-end gap-2">
       <a href="{{ route('leads.index') }}" class="btn btn-light border">Cancel</a>
-      <button type="submit" class="btn btn-primary px-4"><i data-lucide="check" class="me-1"></i>Save Lead</button>
+      <button type="submit" class="btn btn-primary px-4"><i data-lucide="check" class="me-1"></i>{{ $lead ? 'Update Lead' : 'Save Lead' }}</button>
     </div>
   </form>
 @endsection
+
+@push('scripts')
+<script>
+$(function () {
+  $('#leadPageForm').validate({
+    rules: {
+      lead_date: { required: true },
+      client_name: { required: true, minlength: 2 },
+      company: { required: true, minlength: 2 },
+      mobile: { required: true, digits: true, minlength: 10, maxlength: 13 },
+      whatsapp: { digits: true, minlength: 10, maxlength: 13 },
+      email: { email: true },
+      budget: { required: true, number: true, min: 0 }
+    },
+    messages: {
+      mobile: {
+        required: 'Please enter mobile number',
+        digits: 'Enter digits only',
+        minlength: 'Enter at least 10 digits'
+      }
+    }
+  });
+});
+</script>
+@endpush

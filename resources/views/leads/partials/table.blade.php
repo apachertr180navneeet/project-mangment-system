@@ -45,12 +45,11 @@
                 <a href="{{ route('leads.show', $l) }}" class="btn btn-sm btn-light border" title="View">
                   <i data-lucide="eye"></i>
                 </a>
-                <button type="button"
-                        class="btn btn-sm btn-light border btn-edit-lead"
-                        data-lead='@json($l)'
-                        title="Edit">
+                <a href="{{ route('leads.edit', $l) }}"
+                   class="btn btn-sm btn-light border"
+                   title="Edit">
                   <i data-lucide="pencil"></i>
-                </button>
+                </a>
                 <a href="{{ ErpHelper::whatsappUrl($l->whatsapp ?: $l->mobile, 'Hello ' . $l->client_name . ', following up regarding ' . $l->category) }}"
                    target="_blank"
                    class="btn btn-sm btn-light border text-success"
@@ -80,8 +79,8 @@
     <div class="erp-empty-icon"><i data-lucide="user-plus"></i></div>
     <div class="fw-semibold text-dark mb-1">No leads found</div>
     <div class="small text-muted mb-3">Add your first lead or adjust your search filters.</div>
-    <button type="button" class="btn btn-sm btn-primary" id="emptyAddLeadBtn">
+    <a href="{{ route('leads.create') }}" class="btn btn-sm btn-primary">
       <i data-lucide="plus" class="me-1"></i>Add Lead
-    </button>
+    </a>
   </div>
 @endif

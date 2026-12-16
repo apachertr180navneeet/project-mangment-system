@@ -58,6 +58,8 @@ class ErpSmokeTest extends TestCase
         $this->seed();
         $user = User::where('email', 'navneet@gsgwebsoft.com')->firstOrFail();
 
+        $this->actingAs($user)->get('/leads/create')->assertStatus(200)->assertSee('Add New Lead');
+
         $create = $this->actingAs($user)->postJson('/leads', [
             'lead_date' => '2026-12-16',
             'client_name' => 'Amitabh Mehta',
@@ -70,6 +72,8 @@ class ErpSmokeTest extends TestCase
         ]);
         $create->assertStatus(200)->assertJson(['success' => true]);
         $leadId = $create->json('lead.id');
+
+        $this->actingAs($user)->get("/leads/{$leadId}/edit")->assertStatus(200)->assertSee('Edit Lead');
 
         $this->actingAs($user)->patchJson("/leads/{$leadId}/status", ['status' => 'Follow-up'])
             ->assertStatus(200)->assertJson(['success' => true]);
@@ -112,7 +116,7 @@ class ErpSmokeTest extends TestCase
             'is_active' => 1,
         ])->assertStatus(200)->assertJson(['success' => true]);
 
-        $this->actingAs($user)->get('/leads')
+        $this->actingAs($user)->get('/leads/create')
             ->assertStatus(200)
             ->assertSee('Enterprise SaaS');
 
