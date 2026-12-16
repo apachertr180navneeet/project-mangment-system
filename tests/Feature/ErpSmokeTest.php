@@ -23,7 +23,7 @@ class ErpSmokeTest extends TestCase
         $user = User::where('email', 'navneet@gsgwebsoft.com')->firstOrFail();
 
         $routes = [
-            '/',
+            '/dashboard',
             '/leads',
             '/leads/followups',
             '/clients',
