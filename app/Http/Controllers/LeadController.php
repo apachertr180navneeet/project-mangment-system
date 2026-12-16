@@ -58,7 +58,7 @@ class LeadController extends Controller
         $sources = Master::where('type', 'source')->where('is_active', true)->orderBy('name')->pluck('name');
         $industries = Master::where('type', 'industry')->where('is_active', true)->orderBy('name')->pluck('name');
 
-        return view('leads.form', ['lead' => null, 'nextCode' => $nextCode, 'categories' => $categories, 'sources' => $sources, 'industries' => $industries]);
+        return view('leads.create', ['nextCode' => $nextCode, 'categories' => $categories, 'sources' => $sources, 'industries' => $industries]);
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse
@@ -97,7 +97,7 @@ class LeadController extends Controller
         $sources = Master::where('type', 'source')->where('is_active', true)->orderBy('name')->pluck('name');
         $industries = Master::where('type', 'industry')->where('is_active', true)->orderBy('name')->pluck('name');
 
-        return view('leads.form', ['lead' => $lead, 'nextCode' => $lead->lead_code, 'categories' => $categories, 'sources' => $sources, 'industries' => $industries]);
+        return view('leads.edit', ['lead' => $lead, 'nextCode' => $lead->lead_code, 'categories' => $categories, 'sources' => $sources, 'industries' => $industries]);
     }
 
     public function update(Request $request, Lead $lead): RedirectResponse|JsonResponse
