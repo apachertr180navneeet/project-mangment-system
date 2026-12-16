@@ -66,7 +66,7 @@ a {
 
 .erp-sidebar {
   width: var(--erp-sidebar-width);
-  background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+  background: #1E293B;
   color: var(--erp-sidebar-text);
   position: fixed;
   top: 0;
@@ -76,16 +76,16 @@ a {
   display: flex;
   flex-direction: column;
   transition: width 0.2s ease, transform 0.25s ease;
-  box-shadow: 4px 0 20px rgba(15, 23, 42, 0.12);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .erp-sidebar-brand {
-  height: var(--erp-topbar-height);
+  height: 68px;
   display: flex;
   align-items: center;
-  padding: 0 1.1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  gap: 0.75rem;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  gap: 0.8rem;
   flex-shrink: 0;
 }
 
@@ -139,12 +139,12 @@ a {
 }
 
 .erp-nav-section {
-  font-size: 0.66rem;
+  font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #64748B;
-  padding: 1rem 0.75rem 0.4rem;
+  letter-spacing: 0.09em;
+  color: #94A3B8;
+  padding: 1.1rem 0.85rem 0.35rem;
   white-space: nowrap;
 }
 
@@ -152,39 +152,54 @@ a {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.56rem 0.85rem;
-  border-radius: 9px;
-  color: var(--erp-sidebar-text);
-  font-size: 0.84rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 8px;
+  color: #CBD5E1;
+  font-size: 0.835rem;
   font-weight: 500;
-  margin-bottom: 3px;
-  transition: all 0.16s ease;
+  margin-bottom: 2px;
+  position: relative;
+  transition: all 0.15s ease;
   white-space: nowrap;
 }
 
 .erp-nav-link i {
-  font-size: 1.02rem;
+  font-size: 1rem;
   width: 20px;
   text-align: center;
   flex-shrink: 0;
-  opacity: 0.9;
+  color: #94A3B8;
+  transition: color 0.15s ease;
 }
 
 .erp-nav-link:hover {
-  background-color: var(--erp-sidebar-hover);
+  background-color: rgba(255, 255, 255, 0.08);
   color: #FFFFFF;
-  transform: translateX(3px);
+}
+
+.erp-nav-link:hover i {
+  color: #FFFFFF;
 }
 
 .erp-nav-link.active {
-  background: linear-gradient(90deg, #2563EB 0%, #1D4ED8 100%);
+  background: rgba(37, 99, 235, 0.22);
   color: #FFFFFF;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.erp-nav-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: #60A5FA;
 }
 
 .erp-nav-link.active i {
-  opacity: 1;
+  color: #60A5FA;
 }
 
 /* Collapsed sidebar on desktop */
@@ -223,11 +238,11 @@ body.sidebar-collapsed .erp-main {
 
 /* Top Navbar */
 .erp-topbar {
-  height: var(--erp-topbar-height);
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px);
+  height: 68px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--erp-border);
-  padding: 0 1.4rem;
+  padding: 0 1.5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -349,25 +364,15 @@ body.sidebar-collapsed .erp-main {
    ========================================================================== */
 
 .erp-hero-banner {
-  background: linear-gradient(125deg, #1E293B 0%, #1E3A8A 60%, #2563EB 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 65%, #EFF6FF 100%);
+  color: #0F172A;
+  border: 1px solid var(--erp-border);
+  border-top: 3px solid var(--erp-primary);
   border-radius: var(--erp-radius);
   padding: 1.35rem 1.5rem;
-  box-shadow: 0 10px 25px rgba(30, 41, 59, 0.18);
+  box-shadow: var(--erp-shadow-sm);
   position: relative;
   overflow: hidden;
-}
-
-.erp-hero-banner::after {
-  content: '';
-  position: absolute;
-  right: -40px;
-  top: -40px;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  pointer-events: none;
 }
 
 .erp-card {
@@ -692,9 +697,9 @@ body.sidebar-collapsed .erp-main {
 }
 
 .erp-footer {
-  padding: 0.9rem 1.4rem;
+  padding: 1rem 1.5rem;
   border-top: 1px solid var(--erp-border);
-  background: var(--erp-card);
+  background: transparent;
   font-size: 0.78rem;
   color: var(--erp-text-muted);
   display: flex;

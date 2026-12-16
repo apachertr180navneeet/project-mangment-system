@@ -21,9 +21,8 @@
     }
     .login-hero {
       background:
-        radial-gradient(circle at 85% 15%, rgba(59, 130, 246, 0.32) 0%, transparent 45%),
-        radial-gradient(circle at 15% 85%, rgba(14, 165, 233, 0.22) 0%, transparent 45%),
-        linear-gradient(145deg, #0B1120 0%, #1E293B 45%, #1E3A8A 100%);
+        radial-gradient(circle at 85% 15%, rgba(59, 130, 246, 0.28) 0%, transparent 45%),
+        linear-gradient(145deg, #1E293B 0%, #1E3A8A 60%, #2563EB 100%);
       color: #FFFFFF;
       padding: 3rem 4rem;
       display: flex;
