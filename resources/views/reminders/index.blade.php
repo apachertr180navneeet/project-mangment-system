@@ -44,18 +44,24 @@
     </div>
   </div>
 
-  <div class="modal fade" id="remModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
-    <div class="modal-header"><h6 class="modal-title fw-bold">Schedule Reminder</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal fade" id="remModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header">
+      <div class="d-flex align-items-center gap-2">
+        <span class="kpi-icon bg-soft-primary" style="width:32px;height:32px;"><i data-lucide="bell-ring"></i></span>
+        <h6 class="modal-title fw-semibold mb-0">Schedule Reminder</h6>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
     <form method="POST" action="{{ route('reminders.store') }}">
       @csrf
-      <div class="modal-body row g-2">
-        <div class="col-12"><label class="form-label small">Title *</label><input type="text" name="title" class="form-control" required></div>
-        <div class="col-12"><label class="form-label small">Category</label><select name="category" class="form-select"><option>Lead Follow-up</option><option>Quotation Follow-up</option><option>Payment Due</option><option>Task Deadline</option><option>Project Deadline</option><option>Weekly Client Update</option></select></div>
-        <div class="col-md-6"><label class="form-label small">Due Date</label><input type="date" name="due_date" class="form-control" value="{{ now()->toDateString() }}" required></div>
-        <div class="col-md-6"><label class="form-label small">Time</label><input type="time" name="due_time" class="form-control" value="11:00"></div>
-        <div class="col-12"><label class="form-label small">Related Code</label><input type="text" name="related" class="form-control" placeholder="e.g. GSG-P02"></div>
+      <div class="modal-body row g-3">
+        <div class="col-12"><label class="form-label">Reminder Title <span class="text-danger">*</span></label><input type="text" name="title" class="form-control" placeholder="e.g. Follow up on quotation" required></div>
+        <div class="col-12"><label class="form-label">Category</label><select name="category" class="form-select"><option>Lead Follow-up</option><option>Quotation Follow-up</option><option>Payment Due</option><option>Task Deadline</option><option>Project Deadline</option><option>Weekly Client Update</option></select></div>
+        <div class="col-md-6"><label class="form-label">Due Date</label><input type="date" name="due_date" class="form-control" value="{{ now()->toDateString() }}" required></div>
+        <div class="col-md-6"><label class="form-label">Time</label><input type="time" name="due_time" class="form-control" value="11:00"></div>
+        <div class="col-12"><label class="form-label">Related Code</label><input type="text" name="related" class="form-control" placeholder="e.g. GSG-P02"></div>
       </div>
-      <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Save Reminder</button></div>
+      <div class="modal-footer"><button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save Reminder</button></div>
     </form>
   </div></div></div>
 @endsection

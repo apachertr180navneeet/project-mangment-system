@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Lead;
+use App\Models\Master;
 use App\Models\Project;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -44,19 +45,26 @@ class LeadController extends Controller
             ]);
         }
 
-        return view('leads.index', compact('leads', 'stats'));
+        $categories = Master::where('type', 'category')->where('is_active', true)->orderBy('name')->pluck('name');
+        $sources = Master::where('type', 'source')->where('is_active', true)->orderBy('name')->pluck('name');
+
+        return view('leads.index', compact('leads', 'stats', 'categories', 'sources'));
     }
 
     public function create(): View
     {
         $nextCode = 'LD-' . (1000 + Lead::count() + 1);
+        $categories = Master::where('type', 'category')->where('is_active', true)->orderBy('name')->pluck('name');
+        $sources = Master::where('type', 'source')->where('is_active', true)->orderBy('name')->pluck('name');
 
-        return view('leads.form', ['lead' => null, 'nextCode' => $nextCode]);
+        return view('leads.form', ['lead' => null, 'nextCode' => $nextCode, 'categories' => $categories, 'sources' => $sources]);
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse
     {
         $data = $this->validated($request);
+        $data['source'] = $data['source'] ?? '';
+        $data['category'] = $data['category'] ?? '';
         $data['lead_code'] = $request->input('lead_code') ?: ('LD-' . (1000 + (Lead::max('id') ?? 0) + 1));
         $data['whatsapp'] = ! empty($data['whatsapp']) ? $data['whatsapp'] : ('91' . preg_replace('/\D+/', '', $data['mobile']));
 
@@ -83,12 +91,17 @@ class LeadController extends Controller
 
     public function edit(Lead $lead): View
     {
-        return view('leads.form', ['lead' => $lead, 'nextCode' => $lead->lead_code]);
+        $categories = Master::where('type', 'category')->where('is_active', true)->orderBy('name')->pluck('name');
+        $sources = Master::where('type', 'source')->where('is_active', true)->orderBy('name')->pluck('name');
+
+        return view('leads.form', ['lead' => $lead, 'nextCode' => $lead->lead_code, 'categories' => $categories, 'sources' => $sources]);
     }
 
     public function update(Request $request, Lead $lead): RedirectResponse|JsonResponse
     {
         $data = $this->validated($request);
+        $data['source'] = $data['source'] ?? '';
+        $data['category'] = $data['category'] ?? '';
         $data['whatsapp'] = ! empty($data['whatsapp']) ? $data['whatsapp'] : ('91' . preg_replace('/\D+/', '', $data['mobile']));
         $lead->update($data);
 
@@ -186,8 +199,8 @@ class LeadController extends Controller
             'mobile' => ['required', 'string', 'max:20'],
             'whatsapp' => ['nullable', 'string', 'max:25'],
             'email' => ['nullable', 'email', 'max:255'],
-            'source' => ['required', 'string'],
-            'category' => ['required', 'string'],
+            'source' => ['nullable', 'string', 'max:255'],
+            'category' => ['nullable', 'string', 'max:255'],
             'budget' => ['required', 'numeric', 'min:0'],
             'follow_up_date' => ['nullable', 'date'],
             'status' => ['required', 'string'],

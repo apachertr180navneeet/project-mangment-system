@@ -33,18 +33,26 @@
       <div class="erp-card-header"><h6 class="erp-card-title">Opportunity &amp; Follow-up</h6></div>
       <div class="erp-card-body row g-3">
         <div class="col-md-3">
-          <label class="form-label">Lead Source</label>
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="form-label mb-1">Lead Source</label>
+            <a href="{{ route('masters.index', ['type' => 'source']) }}" class="small text-primary text-decoration-none" style="font-size:0.72rem;">+ Manage</a>
+          </div>
           <select name="source" class="form-select">
-            @foreach(['Website','Referral','Google Ads','Instagram','LinkedIn','Cold Call','WhatsApp','IndiaMART'] as $s)
-              <option {{ old('source', $lead?->source) === $s ? 'selected' : '' }}>{{ $s }}</option>
+            <option value="">-- Select Source --</option>
+            @foreach($sources as $s)
+              <option value="{{ $s }}" {{ old('source', $lead?->source) === $s ? 'selected' : '' }}>{{ $s }}</option>
             @endforeach
           </select>
         </div>
         <div class="col-md-3">
-          <label class="form-label">Project Category</label>
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="form-label mb-1">Project Category</label>
+            <a href="{{ route('masters.index', ['type' => 'category']) }}" class="small text-primary text-decoration-none" style="font-size:0.72rem;">+ Manage</a>
+          </div>
           <select name="category" class="form-select">
-            @foreach(['Company Website Development','School ERP Software','Inventory Management System','Mobile Application','CRM Development','Custom Software'] as $cat)
-              <option {{ old('category', $lead?->category) === $cat ? 'selected' : '' }}>{{ $cat }}</option>
+            <option value="">-- Select Category --</option>
+            @foreach($categories as $cat)
+              <option value="{{ $cat }}" {{ old('category', $lead?->category) === $cat ? 'selected' : '' }}>{{ $cat }}</option>
             @endforeach
           </select>
         </div>

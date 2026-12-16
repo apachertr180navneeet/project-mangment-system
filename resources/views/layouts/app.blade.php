@@ -57,10 +57,10 @@
         errorElement: 'div',
         errorClass: 'invalid-feedback',
         highlight: function (element) {
-          $(element).addClass('is-invalid').removeClass('is-valid');
+          $(element).addClass('is-invalid');
         },
         unhighlight: function (element) {
-          $(element).removeClass('is-invalid').addClass('is-valid');
+          $(element).removeClass('is-invalid');
         },
         errorPlacement: function (error, element) {
           if (element.parent('.input-group').length) {

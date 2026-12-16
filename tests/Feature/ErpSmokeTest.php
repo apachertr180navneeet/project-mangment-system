@@ -28,6 +28,7 @@ class ErpSmokeTest extends TestCase
             '/leads/followups',
             '/clients',
             '/packages',
+            '/masters',
             '/quotations',
             '/projects',
             '/projects/timeline',
@@ -89,6 +90,33 @@ class ErpSmokeTest extends TestCase
             ->assertJsonStructure(['tableHtml', 'stats', 'total']);
 
         $this->actingAs($user)->deleteJson("/leads/{$leadId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+    }
+
+    public function test_masters_ajax_crud_and_lead_integration(): void
+    {
+        $this->seed();
+        $user = User::where('email', 'navneet@gsgwebsoft.com')->firstOrFail();
+
+        $cat = $this->actingAs($user)->postJson('/masters', [
+            'type' => 'category',
+            'name' => 'SaaS Platform',
+            'is_active' => 1,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $catId = $cat->json('master.id');
+
+        $this->actingAs($user)->putJson("/masters/{$catId}", [
+            'type' => 'category',
+            'name' => 'Enterprise SaaS',
+            'is_active' => 1,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->get('/leads')
+            ->assertStatus(200)
+            ->assertSee('Enterprise SaaS');
+
+        $this->actingAs($user)->deleteJson("/masters/{$catId}")
             ->assertStatus(200)->assertJson(['success' => true]);
     }
 }

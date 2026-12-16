@@ -69,7 +69,7 @@
         </select>
         <select id="filterSource" class="form-select form-select-sm" style="width:145px;">
           <option value="">All Sources</option>
-          @foreach(['Website','Referral','Google Ads','Instagram','LinkedIn','Cold Call','WhatsApp','IndiaMART'] as $src)
+          @foreach($sources as $src)
             <option value="{{ $src }}">{{ $src }}</option>
           @endforeach
         </select>
@@ -90,47 +90,71 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h6 class="modal-title fw-semibold" id="leadModalTitle">Add New Lead</h6>
+          <div class="d-flex align-items-center gap-2">
+            <span class="kpi-icon bg-soft-primary" style="width:34px;height:34px;"><i data-lucide="user-plus"></i></span>
+            <div>
+              <h6 class="modal-title fw-semibold mb-0" id="leadModalTitle">Add New Lead</h6>
+              <div class="text-muted" style="font-size:0.74rem;">Fill in client contact and requirement details.</div>
+            </div>
+          </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <form id="leadModalForm">
           <div class="modal-body">
             <div id="leadFormError" class="alert alert-danger small py-2 d-none"></div>
             <input type="hidden" id="mLeadId">
-            <div class="row g-3">
+
+            <div class="modal-section-title">Client &amp; Contact</div>
+            <div class="row g-3 mb-4">
               <div class="col-md-4"><label class="form-label">Lead Date <span class="text-danger">*</span></label><input type="date" id="mLeadDate" name="lead_date" class="form-control" required></div>
               <div class="col-md-4"><label class="form-label">Client Name <span class="text-danger">*</span></label><input type="text" id="mClientName" name="client_name" class="form-control" placeholder="e.g. Amitabh Mehta" required></div>
               <div class="col-md-4"><label class="form-label">Company Name <span class="text-danger">*</span></label><input type="text" id="mCompany" name="company" class="form-control" placeholder="e.g. ABC Technologies" required></div>
               <div class="col-md-4"><label class="form-label">Mobile <span class="text-danger">*</span></label><input type="text" id="mMobile" name="mobile" class="form-control" placeholder="10-digit mobile" required></div>
-              <div class="col-md-4"><label class="form-label">WhatsApp</label><input type="text" id="mWhatsapp" name="whatsapp" class="form-control" placeholder="9198..."></div>
+              <div class="col-md-4"><label class="form-label">WhatsApp</label><input type="text" id="mWhatsapp" name="whatsapp" class="form-control" placeholder="e.g. 919810011223"></div>
               <div class="col-md-4"><label class="form-label">Email</label><input type="email" id="mEmail" name="email" class="form-control" placeholder="client@company.com"></div>
-              <div class="col-md-3">
-                <label class="form-label">Source</label>
+            </div>
+
+            <div class="modal-section-title">Opportunity &amp; Follow-up</div>
+            <div class="row g-3 mb-4">
+              <div class="col-md-4">
+                <div class="d-flex justify-content-between align-items-center">
+                  <label class="form-label mb-1">Lead Source</label>
+                  <a href="{{ route('masters.index', ['type' => 'source']) }}" class="small text-primary text-decoration-none" style="font-size:0.72rem;">+ Manage</a>
+                </div>
                 <select id="mSource" name="source" class="form-select">
-                  @foreach(['Website','Referral','Google Ads','Instagram','LinkedIn','Cold Call','WhatsApp','IndiaMART'] as $s)<option>{{ $s }}</option>@endforeach
+                  <option value="">-- Select Source --</option>
+                  @foreach($sources as $s)<option value="{{ $s }}">{{ $s }}</option>@endforeach
                 </select>
               </div>
-              <div class="col-md-3">
-                <label class="form-label">Category</label>
+              <div class="col-md-4">
+                <div class="d-flex justify-content-between align-items-center">
+                  <label class="form-label mb-1">Project Category</label>
+                  <a href="{{ route('masters.index', ['type' => 'category']) }}" class="small text-primary text-decoration-none" style="font-size:0.72rem;">+ Manage</a>
+                </div>
                 <select id="mCategory" name="category" class="form-select">
-                  @foreach(['Company Website Development','School ERP Software','Inventory Management System','Mobile Application','CRM Development','Custom Software'] as $c)<option>{{ $c }}</option>@endforeach
+                  <option value="">-- Select Category --</option>
+                  @foreach($categories as $c)<option value="{{ $c }}">{{ $c }}</option>@endforeach
                 </select>
               </div>
-              <div class="col-md-2"><label class="form-label">Budget (₹) <span class="text-danger">*</span></label><input type="number" id="mBudget" name="budget" class="form-control" value="100000" required></div>
-              <div class="col-md-2"><label class="form-label">Follow-up</label><input type="date" id="mFollowUp" name="follow_up_date" class="form-control"></div>
-              <div class="col-md-2">
-                <label class="form-label">Status</label>
+              <div class="col-md-4"><label class="form-label">Estimated Budget (₹) <span class="text-danger">*</span></label><input type="number" id="mBudget" name="budget" class="form-control" value="100000" required></div>
+              <div class="col-md-6"><label class="form-label">Follow-up Date</label><input type="date" id="mFollowUp" name="follow_up_date" class="form-control"></div>
+              <div class="col-md-6">
+                <label class="form-label">Lead Status</label>
                 <select id="mStatus" name="status" class="form-select">
                   @foreach(['New','Contacted','Follow-up','Quotation Sent','Converted','Lost'] as $st)<option>{{ $st }}</option>@endforeach
                 </select>
               </div>
-              <div class="col-md-6"><label class="form-label">Description</label><textarea id="mDescription" name="description" class="form-control" rows="2"></textarea></div>
-              <div class="col-md-6"><label class="form-label">Notes</label><textarea id="mNotes" name="notes" class="form-control" rows="2"></textarea></div>
+            </div>
+
+            <div class="modal-section-title">Notes &amp; Scope</div>
+            <div class="row g-3">
+              <div class="col-md-6"><label class="form-label">Project Description</label><textarea id="mDescription" name="description" class="form-control" rows="2" placeholder="Brief requirement summary..."></textarea></div>
+              <div class="col-md-6"><label class="form-label">Internal Notes</label><textarea id="mNotes" name="notes" class="form-control" rows="2" placeholder="Follow-up notes..."></textarea></div>
             </div>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-primary" id="btnSaveLead">
+            <button type="submit" class="btn btn-primary px-4" id="btnSaveLead">
               <i data-lucide="check" class="me-1"></i>Save Lead
             </button>
           </div>
@@ -222,8 +246,8 @@
     document.getElementById('mMobile').value = lead.mobile || '';
     document.getElementById('mWhatsapp').value = lead.whatsapp || '';
     document.getElementById('mEmail').value = lead.email || '';
-    document.getElementById('mSource').value = lead.source || 'Website';
-    document.getElementById('mCategory').value = lead.category || 'Company Website Development';
+    document.getElementById('mSource').value = lead.source || '';
+    document.getElementById('mCategory').value = lead.category || '';
     document.getElementById('mBudget').value = lead.budget || 0;
     document.getElementById('mFollowUp').value = lead.follow_up_date || '';
     document.getElementById('mStatus').value = lead.status || 'New';

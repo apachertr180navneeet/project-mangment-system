@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\MasterController;
 use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PaymentController;
@@ -35,6 +36,7 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('clients', ClientController::class);
     Route::resource('packages', PackageController::class)->only(['index', 'store', 'destroy']);
+    Route::resource('masters', MasterController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::get('quotations/{quotation}/preview', [QuotationController::class, 'preview'])->name('quotations.preview');
     Route::post('quotations/{quotation}/status', [QuotationController::class, 'updateStatus'])->name('quotations.status');

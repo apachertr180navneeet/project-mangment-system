@@ -569,10 +569,44 @@ body.sidebar-collapsed .erp-main {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
+.modal-backdrop.show {
+  backdrop-filter: blur(3px);
+  background-color: rgba(15, 23, 42, 0.48);
+}
+
 .modal-content {
   border: 1px solid var(--saas-border);
-  border-radius: 12px;
-  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.14);
+  border-radius: 14px;
+  box-shadow: 0 24px 55px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+}
+
+.modal-header {
+  background-color: #FFFFFF;
+  border-bottom: 1px solid var(--saas-border);
+  padding: 1.1rem 1.5rem;
+}
+
+.modal-body {
+  padding: 1.35rem 1.5rem;
+  background-color: #FFFFFF;
+}
+
+.modal-footer {
+  background-color: #F8FAFC;
+  border-top: 1px solid var(--saas-border);
+  padding: 0.9rem 1.5rem;
+}
+
+.modal-section-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--saas-text-secondary);
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid #F1F5F9;
 }
 
 .dropdown-menu {
