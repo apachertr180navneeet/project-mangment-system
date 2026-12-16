@@ -33,6 +33,8 @@ class MasterController extends Controller
             return response()->json([
                 'tableHtml' => view('masters.partials.table', compact('items', 'type'))->render(),
                 'counts' => $counts,
+                'items' => $items,
+                'activeOptions' => Master::where('type', $type)->where('is_active', true)->orderBy('name')->pluck('name'),
             ]);
         }
 
