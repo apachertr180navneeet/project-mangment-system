@@ -97,6 +97,7 @@
         <form id="followupForm" novalidate>
           <div class="modal-body">
             <div id="fuFormError" class="alert alert-danger small py-2 d-none"></div>
+            <input type="hidden" id="fuLogId">
 
             <div class="modal-section-title">Lead &amp; Conversation Type</div>
             <div class="row g-3 mb-3">
@@ -167,11 +168,18 @@
               <div class="text-center small text-muted py-2">Select a lead to view conversation history.</div>
             </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-primary px-4">
-              <i data-lucide="check" class="me-1"></i>Save Conversation
-            </button>
+          <div class="modal-footer justify-content-between">
+            <div>
+              <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="btnCancelFuEdit">
+                Cancel Edit
+              </button>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-primary px-4" id="btnSaveFu">
+                <i data-lucide="check" class="me-1"></i>Save Conversation
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -255,24 +263,40 @@
             <span class="badge bg-soft-primary text-primary">${$('<div>').text(item.interaction_type).html()}</span>
             ${item.outcome ? `<span class="badge bg-light text-dark border">${$('<div>').text(item.outcome).html()}</span>` : ''}
           </div>
-          <span class="small text-muted">${item.conversation_date}</span>
+          <div class="d-flex align-items-center gap-2">
+            <span class="small text-muted">${item.conversation_date}</span>
+            <button type="button" class="btn btn-sm btn-light border py-0 px-1 btn-edit-fu-log" data-log='${JSON.stringify(item).replace(/'/g, '&#39;')}' title="Edit">
+              <i data-lucide="pencil" style="width:12px;height:12px;"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-light border text-danger py-0 px-1 btn-delete-fu-log" data-id="${item.id}" title="Delete">
+              <i data-lucide="trash-2" style="width:12px;height:12px;"></i>
+            </button>
+          </div>
         </div>
         <div class="small text-dark">${$('<div>').text(item.summary || '—').html()}</div>
         ${item.next_follow_up_date ? `<div class="text-muted mt-1" style="font-size:0.72rem;">Next follow-up: <strong>${item.next_follow_up_date}</strong></div>` : ''}
       </div>
     `).join('');
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function resetFuEditMode() {
+    document.getElementById('fuLogId').value = '';
+    document.getElementById('btnCancelFuEdit').classList.add('d-none');
+    document.getElementById('btnSaveFu').innerHTML = '<i data-lucide="check" class="me-1"></i>Save Conversation';
+    document.getElementById('fuConvDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('fuOutcome').value = '';
+    document.getElementById('fuNotes').value = '';
+    if (window.lucide) lucide.createIcons();
   }
 
   function openFollowupModal(lead = null) {
     document.getElementById('fuFormError').classList.add('d-none');
     validator.resetForm();
     $('#followupForm .is-invalid').removeClass('is-invalid');
+    resetFuEditMode();
 
-    const todayStr = new Date().toISOString().slice(0, 10);
     const todayPlus2 = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
-    document.getElementById('fuConvDate').value = todayStr;
-    document.getElementById('fuOutcome').value = '';
-    document.getElementById('fuNotes').value = '';
 
     if (lead) {
       document.getElementById('fuModalTitle').textContent = `Conversation Log: ${lead.company}`;
@@ -314,11 +338,48 @@
     }
   });
 
+  document.getElementById('btnCancelFuEdit').addEventListener('click', resetFuEditMode);
+
+  document.getElementById('fuHistoryWrap').addEventListener('click', async function (e) {
+    const editBtn = e.target.closest('.btn-edit-fu-log');
+    if (editBtn) {
+      const log = JSON.parse(editBtn.dataset.log);
+      document.getElementById('fuLogId').value = log.id;
+      document.getElementById('fuType').value = log.interaction_type || 'Follow-up Call';
+      document.getElementById('fuConvDate').value = log.conversation_date || '';
+      document.getElementById('fuOutcome').value = log.outcome || '';
+      if (log.next_follow_up_date) document.getElementById('fuDate').value = log.next_follow_up_date;
+      document.getElementById('fuNotes').value = log.summary || '';
+      document.getElementById('btnCancelFuEdit').classList.remove('d-none');
+      document.getElementById('btnSaveFu').innerHTML = '<i data-lucide="check" class="me-1"></i>Update Conversation';
+      if (window.lucide) lucide.createIcons();
+      document.getElementById('fuNotes').focus();
+      return;
+    }
+
+    const delBtn = e.target.closest('.btn-delete-fu-log');
+    if (delBtn) {
+      const res = await fetch(`{{ url('leads/followup-logs') }}/${delBtn.dataset.id}`, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' }
+      });
+      const data = await res.json();
+      toast(data.message);
+      await loadLeadHistory(document.getElementById('fuLeadId').value);
+      await reloadFollowups();
+    }
+  });
+
   document.getElementById('followupForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     if (!$(this).valid()) return;
     const leadId = document.getElementById('fuLeadId').value;
-    const res = await fetch(`{{ url('leads') }}/${leadId}/followup`, {
+    const logId = document.getElementById('fuLogId').value;
+    const url = logId
+      ? `{{ url('leads/followup-logs') }}/${logId}`
+      : `{{ url('leads') }}/${leadId}/followup`;
+
+    const res = await fetch(url, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -342,9 +403,16 @@
       err.classList.remove('d-none');
       return;
     }
-    fuModal.hide();
-    toast(data.message);
-    await reloadFollowups();
+    if (logId) {
+      resetFuEditMode();
+      toast(data.message);
+      await loadLeadHistory(leadId);
+      await reloadFollowups();
+    } else {
+      fuModal.hide();
+      toast(data.message);
+      await reloadFollowups();
+    }
   });
 
   document.getElementById('followupFilterGroup').addEventListener('click', function (e) {

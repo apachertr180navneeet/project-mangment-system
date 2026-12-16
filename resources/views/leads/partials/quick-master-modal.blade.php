@@ -75,18 +75,9 @@
               <label class="form-label">WhatsApp Number</label>
               <input type="text" id="qcWhatsapp" name="whatsapp" class="form-control" placeholder="Optional">
             </div>
-            <div class="col-md-6">
+            <div class="col-12">
               <label class="form-label">Email Address</label>
               <input type="email" id="qcEmail" name="email" class="form-control" placeholder="client@company.com">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Client Type</label>
-              <select id="qcType" name="type" class="form-select">
-                <option value="Enterprise">Enterprise</option>
-                <option value="SMB">SMB</option>
-                <option value="Startup">Startup</option>
-                <option value="Individual">Individual</option>
-              </select>
             </div>
           </div>
         </div>
@@ -332,8 +323,7 @@ $(function () {
         company: document.getElementById('qcCompany').value.trim(),
         mobile: document.getElementById('qcMobile').value.trim(),
         whatsapp: document.getElementById('qcWhatsapp').value.trim(),
-        email: document.getElementById('qcEmail').value.trim(),
-        type: document.getElementById('qcType').value
+        email: document.getElementById('qcEmail').value.trim()
       })
     });
     const data = await res.json();

@@ -233,6 +233,60 @@ class LeadController extends Controller
         ]);
     }
 
+    public function updateFollowupLog(Request $request, LeadFollowup $followup): JsonResponse
+    {
+        $data = $request->validate([
+            'interaction_type' => ['required', 'string', 'max:100'],
+            'conversation_date' => ['required', 'date'],
+            'outcome' => ['nullable', 'string', 'max:100'],
+            'follow_up_date' => ['required', 'date'],
+            'status' => ['required', 'in:New,Contacted,Follow-up,Quotation Sent,Converted,Lost'],
+            'notes' => ['required', 'string'],
+        ]);
+
+        $followup->update([
+            'interaction_type' => $data['interaction_type'],
+            'conversation_date' => $data['conversation_date'],
+            'outcome' => $data['outcome'] ?: null,
+            'summary' => $data['notes'],
+            'next_follow_up_date' => $data['follow_up_date'],
+        ]);
+
+        $lead = $followup->lead;
+        if ($lead) {
+            $lead->update([
+                'follow_up_date' => $data['follow_up_date'],
+                'status' => $data['status'],
+                'notes' => $data['notes'],
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Conversation log updated.',
+            'followup' => $followup,
+        ]);
+    }
+
+    public function destroyFollowupLog(LeadFollowup $followup): JsonResponse
+    {
+        $lead = $followup->lead;
+        $followup->delete();
+
+        if ($lead) {
+            $latest = $lead->followups()->first();
+            $lead->update([
+                'follow_up_date' => $latest?->next_follow_up_date,
+                'notes' => $latest?->summary,
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Conversation log deleted.',
+        ]);
+    }
+
     public function convert(Lead $lead): RedirectResponse
     {
         $lead->update(['status' => 'Converted']);

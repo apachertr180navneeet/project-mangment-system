@@ -94,9 +94,23 @@ class ErpSmokeTest extends TestCase
             'notes' => 'First conversation done, client asked for a meeting',
         ])->assertStatus(200)->assertJson(['success' => true]);
 
-        $this->actingAs($user)->getJson("/leads/{$leadId}/followup-history")
+        $hist = $this->actingAs($user)->getJson("/leads/{$leadId}/followup-history")
             ->assertStatus(200)
             ->assertJsonCount(1, 'history');
+
+        $logId = $hist->json('history.0.id');
+        $this->actingAs($user)->patchJson("/leads/followup-logs/{$logId}", [
+            'interaction_type' => 'Meeting',
+            'conversation_date' => '2026-12-17',
+            'outcome' => 'Meeting Done',
+            'follow_up_date' => '2026-12-22',
+            'status' => 'Quotation Sent',
+            'notes' => 'Meeting completed, quotation shared',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->deleteJson("/leads/followup-logs/{$logId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('lead_followups', ['id' => $logId]);
 
         $this->actingAs($user)->getJson('/leads/followups?filter=upcoming')
             ->assertStatus(200)
