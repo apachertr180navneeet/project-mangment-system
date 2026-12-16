@@ -126,12 +126,26 @@
     </div>
   </div>
 
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.21.0/dist/jquery.validate.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>
     if (window.lucide) lucide.createIcons();
     document.getElementById('togglePwd').addEventListener('click', function () {
       const inp = document.getElementById('passwordInput');
       inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+    $(function () {
+      $('form').validate({
+        errorElement: 'div',
+        errorClass: 'invalid-feedback',
+        highlight: function (el) { $(el).addClass('is-invalid'); },
+        unhighlight: function (el) { $(el).removeClass('is-invalid'); },
+        errorPlacement: function (error, el) {
+          if (el.parent('.input-group').length) error.insertAfter(el.parent());
+          else error.insertAfter(el);
+        }
+      });
     });
   </script>
 </body>

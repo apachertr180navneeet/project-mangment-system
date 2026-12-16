@@ -51,4 +51,44 @@ class ErpSmokeTest extends TestCase
             $response->assertStatus(200);
         }
     }
+
+    public function test_leads_ajax_crud_and_status_reload(): void
+    {
+        $this->seed();
+        $user = User::where('email', 'navneet@gsgwebsoft.com')->firstOrFail();
+
+        $create = $this->actingAs($user)->postJson('/leads', [
+            'lead_date' => '2026-12-16',
+            'client_name' => 'Amitabh Mehta',
+            'company' => 'ABC Technologies',
+            'mobile' => '9810011223',
+            'source' => 'Website',
+            'category' => 'CRM Development',
+            'budget' => 250000,
+            'status' => 'New',
+        ]);
+        $create->assertStatus(200)->assertJson(['success' => true]);
+        $leadId = $create->json('lead.id');
+
+        $this->actingAs($user)->patchJson("/leads/{$leadId}/status", ['status' => 'Follow-up'])
+            ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->putJson("/leads/{$leadId}", [
+            'lead_date' => '2026-12-16',
+            'client_name' => 'Amitabh Mehta',
+            'company' => 'ABC Tech Updated',
+            'mobile' => '9810011223',
+            'source' => 'Website',
+            'category' => 'CRM Development',
+            'budget' => 300000,
+            'status' => 'Quotation Sent',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->getJson('/leads')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'stats', 'total']);
+
+        $this->actingAs($user)->deleteJson("/leads/{$leadId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+    }
 }

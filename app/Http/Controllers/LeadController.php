@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Client;
 use App\Models\Lead;
 use App\Models\Project;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class LeadController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $query = Lead::query();
         if ($q = $request->get('q')) {
@@ -28,8 +29,22 @@ class LeadController extends Controller
         }
 
         $leads = $query->latest()->paginate(10)->withQueryString();
+        $stats = [
+            'total' => Lead::count(),
+            'new' => Lead::where('status', 'New')->count(),
+            'followup' => Lead::whereIn('status', ['Contacted', 'Follow-up', 'Quotation Sent'])->count(),
+            'converted' => Lead::where('status', 'Converted')->count(),
+        ];
 
-        return view('leads.index', compact('leads'));
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'tableHtml' => view('leads.partials.table', compact('leads'))->render(),
+                'stats' => $stats,
+                'total' => $leads->total(),
+            ]);
+        }
+
+        return view('leads.index', compact('leads', 'stats'));
     }
 
     public function create(): View
@@ -39,13 +54,21 @@ class LeadController extends Controller
         return view('leads.form', ['lead' => null, 'nextCode' => $nextCode]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $data = $this->validated($request);
-        $data['lead_code'] = $request->input('lead_code') ?: ('LD-' . (1000 + Lead::count() + 1));
-        $data['whatsapp'] = $data['whatsapp'] ?: ('91' . preg_replace('/\D+/', '', $data['mobile']));
+        $data['lead_code'] = $request->input('lead_code') ?: ('LD-' . (1000 + (Lead::max('id') ?? 0) + 1));
+        $data['whatsapp'] = ! empty($data['whatsapp']) ? $data['whatsapp'] : ('91' . preg_replace('/\D+/', '', $data['mobile']));
 
         $lead = Lead::create($data);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Lead created successfully.',
+                'lead' => $lead,
+            ]);
+        }
 
         return redirect()->route('leads.show', $lead)->with('success', 'Lead created successfully.');
     }
@@ -63,17 +86,46 @@ class LeadController extends Controller
         return view('leads.form', ['lead' => $lead, 'nextCode' => $lead->lead_code]);
     }
 
-    public function update(Request $request, Lead $lead): RedirectResponse
+    public function update(Request $request, Lead $lead): RedirectResponse|JsonResponse
     {
         $data = $this->validated($request);
+        $data['whatsapp'] = ! empty($data['whatsapp']) ? $data['whatsapp'] : ('91' . preg_replace('/\D+/', '', $data['mobile']));
         $lead->update($data);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Lead updated successfully.',
+                'lead' => $lead,
+            ]);
+        }
 
         return redirect()->route('leads.show', $lead)->with('success', 'Lead updated successfully.');
     }
 
-    public function destroy(Lead $lead): RedirectResponse
+    public function updateStatus(Request $request, Lead $lead): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'in:New,Contacted,Follow-up,Quotation Sent,Converted,Lost'],
+        ]);
+        $lead->update(['status' => $validated['status']]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Lead {$lead->lead_code} marked as {$lead->status}.",
+        ]);
+    }
+
+    public function destroy(Request $request, Lead $lead): RedirectResponse|JsonResponse
     {
         $lead->delete();
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Lead deleted successfully.',
+            ]);
+        }
 
         return redirect()->route('leads.index')->with('success', 'Lead deleted.');
     }

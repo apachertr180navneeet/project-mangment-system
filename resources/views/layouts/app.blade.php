@@ -40,6 +40,8 @@
     </div>
   </div>
 
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.21.0/dist/jquery.validate.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -47,6 +49,46 @@
   <script>
     if (window.lucide) {
       lucide.createIcons();
+    }
+
+    // Global jQuery Validation setup with Bootstrap 5 styling for all forms
+    if (window.jQuery && $.validator) {
+      $.validator.setDefaults({
+        errorElement: 'div',
+        errorClass: 'invalid-feedback',
+        highlight: function (element) {
+          $(element).addClass('is-invalid').removeClass('is-valid');
+        },
+        unhighlight: function (element) {
+          $(element).removeClass('is-invalid').addClass('is-valid');
+        },
+        errorPlacement: function (error, element) {
+          if (element.parent('.input-group').length) {
+            error.insertAfter(element.parent());
+          } else {
+            error.insertAfter(element);
+          }
+        }
+      });
+
+      $(function () {
+        $('form').each(function () {
+          const $form = $(this);
+          const method = ($form.attr('method') || 'GET').toUpperCase();
+          if (method === 'GET' || $form.data('no-validate') || $form.attr('id') === 'leadModalForm') {
+            return;
+          }
+          $form.validate({
+            rules: {
+              mobile: { required: true, digits: true, minlength: 10, maxlength: 13 },
+              whatsapp: { digits: true, minlength: 10, maxlength: 13 },
+              email: { email: true },
+              budget: { number: true, min: 0 },
+              amount: { number: true, min: 1 }
+            }
+          });
+        });
+      });
     }
     const toggleBtn = document.getElementById('erpSidebarToggle');
     const backdrop = document.getElementById('erpSidebarBackdrop');
