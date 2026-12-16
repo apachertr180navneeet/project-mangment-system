@@ -192,7 +192,6 @@
 
       <div class="d-flex justify-content-between align-items-center small text-white-50 border-top border-white border-opacity-10 pt-3 position-relative">
         <span>&copy; 2026 GSG WebSoft Solutions</span>
-        <span>Noida, India</span>
       </div>
     </div>
 
@@ -242,11 +241,6 @@
             Sign In to Dashboard <i class="bi bi-arrow-right ms-2"></i>
           </button>
         </form>
-
-        <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center small text-muted">
-          <span><i class="bi bi-database-check text-success me-1"></i>MySQL Connected</span>
-          <span>GSG WebSoft ERP</span>
-        </div>
       </div>
     </div>
   </div>
