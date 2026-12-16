@@ -4,10 +4,11 @@ namespace App\Models;
 
 use App\Models\Concerns\HasLineItems;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Invoice extends Model
 {
-    use HasLineItems;
+    use HasLineItems, SoftDeletes;
 
     protected $guarded = [];
 

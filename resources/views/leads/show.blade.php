@@ -54,14 +54,36 @@
         </div>
         <div class="erp-card-body">
           <div class="erp-timeline">
-            <div class="erp-timeline-item">
-              <div class="fw-semibold small">Lead Created via {{ $lead->source ?: 'Direct' }}</div>
-              <div class="small text-muted">{{ $lead->lead_date }}</div>
-            </div>
-            <div class="erp-timeline-item">
-              <div class="fw-semibold small">Current Pipeline Stage</div>
-              <div class="small text-muted">Status: {{ $lead->status }} &bull; Tracked in <a href="{{ route('leads.followups') }}">Follow-ups</a></div>
-            </div>
+            @forelse($lead->followups as $fu)
+              <div class="erp-timeline-item">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div class="fw-semibold small">
+                    {{ $fu->interaction_type }}
+                    @if($fu->outcome)
+                      <span class="badge bg-light text-dark border ms-1">{{ $fu->outcome }}</span>
+                    @endif
+                  </div>
+                  <span class="small text-muted">{{ $fu->conversation_date }}</span>
+                </div>
+                <div class="small text-muted mt-1">{{ $fu->summary ?: '—' }}</div>
+                @if($fu->next_follow_up_date)
+                  <div class="text-muted mt-1" style="font-size:0.74rem;">Next Follow-up: <strong>{{ $fu->next_follow_up_date }}</strong></div>
+                @endif
+              </div>
+            @empty
+              <div class="erp-timeline-item">
+                <div class="fw-semibold small">Lead Created via {{ $lead->source ?: 'Direct' }}</div>
+                <div class="small text-muted">{{ $lead->lead_date }}</div>
+              </div>
+              <div class="erp-timeline-item">
+                <div class="fw-semibold small">Current Pipeline Stage &amp; Follow-up</div>
+                <div class="small text-muted">
+                  Status: {{ $lead->status }}
+                  &bull; Next Follow-up: <strong>{{ $lead->follow_up_date ?: 'Not scheduled' }}</strong>
+                  &bull; <a href="{{ route('leads.followups') }}">Log First Conversation</a>
+                </div>
+              </div>
+            @endforelse
           </div>
         </div>
       </div>

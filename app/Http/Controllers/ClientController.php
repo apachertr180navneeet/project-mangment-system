@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -33,13 +34,24 @@ class ClientController extends Controller
         return view('clients.form', ['client' => null, 'nextCode' => $nextCode]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $data = $this->validated($request);
-        $data['code'] = $request->input('code') ?: ('GSG-C' . str_pad((string) (Client::count() + 1), 2, '0', STR_PAD_LEFT));
-        $data['whatsapp'] = $data['whatsapp'] ?: ('91' . preg_replace('/\D+/', '', $data['mobile']));
+        $data['code'] = $request->input('code') ?: ('GSG-C' . str_pad((string) ((Client::withTrashed()->max('id') ?? 0) + 1), 2, '0', STR_PAD_LEFT));
+        $data['contact_person'] = ! empty($data['contact_person']) ? $data['contact_person'] : $data['name'];
+        $data['type'] = ! empty($data['type']) ? $data['type'] : 'Enterprise';
+        $data['status'] = ! empty($data['status']) ? $data['status'] : 'Active';
+        $data['whatsapp'] = ! empty($data['whatsapp']) ? $data['whatsapp'] : ('91' . preg_replace('/\D+/', '', $data['mobile']));
 
         $client = Client::create($data);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Client added successfully.',
+                'client' => $client,
+            ]);
+        }
 
         return redirect()->route('clients.show', $client)->with('success', 'Client saved successfully.');
     }
@@ -75,13 +87,13 @@ class ClientController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'company' => ['required', 'string', 'max:255'],
-            'contact_person' => ['required', 'string', 'max:255'],
+            'contact_person' => ['nullable', 'string', 'max:255'],
             'mobile' => ['required', 'string', 'max:20'],
             'whatsapp' => ['nullable', 'string', 'max:25'],
             'email' => ['nullable', 'email', 'max:255'],
             'gstin' => ['nullable', 'string', 'max:30'],
-            'type' => ['required', 'string'],
-            'status' => ['required', 'string'],
+            'type' => ['nullable', 'string'],
+            'status' => ['nullable', 'string'],
             'address' => ['nullable', 'string'],
         ]);
     }

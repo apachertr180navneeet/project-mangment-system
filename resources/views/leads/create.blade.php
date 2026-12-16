@@ -58,8 +58,23 @@
           <div class="erp-card-body">
             <div class="row g-3">
               <div class="col-md-6">
-                <label class="form-label">Client Name <span class="text-danger">*</span></label>
-                <input type="text" name="client_name" id="fClientName" class="form-control" placeholder="e.g. Amitabh Mehta" value="{{ old('client_name') }}" required>
+                <div class="d-flex justify-content-between align-items-center">
+                  <label class="form-label mb-1">Client Name <span class="text-danger">*</span></label>
+                  <button type="button" class="btn btn-link p-0 small text-primary text-decoration-none btn-quick-add-client" style="font-size:0.74rem;">+ Add Client</button>
+                </div>
+                <select name="client_name" id="fClientName" class="form-select" required>
+                  <option value="">-- Select Client --</option>
+                  @foreach($clients as $c)
+                    <option value="{{ $c->name }}"
+                            data-company="{{ $c->company }}"
+                            data-mobile="{{ $c->mobile }}"
+                            data-whatsapp="{{ $c->whatsapp }}"
+                            data-email="{{ $c->email }}"
+                            {{ old('client_name') === $c->name ? 'selected' : '' }}>
+                      {{ $c->name }}@if($c->company) ({{ $c->company }})@endif
+                    </option>
+                  @endforeach
+                </select>
               </div>
               <div class="col-md-6">
                 <label class="form-label">Company Name <span class="text-danger">*</span></label>

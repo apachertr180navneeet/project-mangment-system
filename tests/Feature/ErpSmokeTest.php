@@ -60,6 +60,13 @@ class ErpSmokeTest extends TestCase
 
         $this->actingAs($user)->get('/leads/create')->assertStatus(200)->assertSee('Add New Lead');
 
+        $this->actingAs($user)->postJson('/clients', [
+            'name' => 'Quick Client',
+            'company' => 'Quick Co',
+            'mobile' => '9811223344',
+            'type' => 'Enterprise',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
         $create = $this->actingAs($user)->postJson('/leads', [
             'lead_date' => '2026-12-16',
             'client_name' => 'Amitabh Mehta',
@@ -78,6 +85,23 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($user)->patchJson("/leads/{$leadId}/status", ['status' => 'Follow-up'])
             ->assertStatus(200)->assertJson(['success' => true]);
 
+        $this->actingAs($user)->patchJson("/leads/{$leadId}/followup", [
+            'interaction_type' => 'First Call',
+            'conversation_date' => '2026-12-16',
+            'outcome' => 'Meeting Scheduled',
+            'follow_up_date' => '2026-12-20',
+            'status' => 'Follow-up',
+            'notes' => 'First conversation done, client asked for a meeting',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->getJson("/leads/{$leadId}/followup-history")
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'history');
+
+        $this->actingAs($user)->getJson('/leads/followups?filter=upcoming')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'counts']);
+
         $this->actingAs($user)->putJson("/leads/{$leadId}", [
             'lead_date' => '2026-12-16',
             'client_name' => 'Amitabh Mehta',
@@ -95,6 +119,8 @@ class ErpSmokeTest extends TestCase
 
         $this->actingAs($user)->deleteJson("/leads/{$leadId}")
             ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertSoftDeleted('leads', ['id' => $leadId]);
     }
 
     public function test_masters_ajax_crud_and_lead_integration(): void
@@ -129,6 +155,8 @@ class ErpSmokeTest extends TestCase
 
         $this->actingAs($user)->deleteJson("/masters/{$catId}")
             ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertSoftDeleted('masters', ['id' => $catId]);
         $this->actingAs($user)->deleteJson('/masters/' . $ind->json('master.id'))
             ->assertStatus(200)->assertJson(['success' => true]);
     }

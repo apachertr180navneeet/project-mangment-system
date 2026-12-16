@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Lead;
+use App\Models\LeadFollowup;
 use App\Models\Master;
 use App\Models\Project;
 use Illuminate\Http\JsonResponse;
@@ -57,8 +58,9 @@ class LeadController extends Controller
         $categories = Master::where('type', 'category')->where('is_active', true)->orderBy('name')->pluck('name');
         $sources = Master::where('type', 'source')->where('is_active', true)->orderBy('name')->pluck('name');
         $industries = Master::where('type', 'industry')->where('is_active', true)->orderBy('name')->pluck('name');
+        $clients = Client::orderBy('name')->get();
 
-        return view('leads.create', ['nextCode' => $nextCode, 'categories' => $categories, 'sources' => $sources, 'industries' => $industries]);
+        return view('leads.create', ['nextCode' => $nextCode, 'categories' => $categories, 'sources' => $sources, 'industries' => $industries, 'clients' => $clients]);
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse
@@ -85,6 +87,7 @@ class LeadController extends Controller
 
     public function show(Lead $lead): View
     {
+        $lead->load('followups');
         $client = Client::where('company', $lead->company)->first();
         $quotations = $client ? $client->quotations : collect();
 
@@ -96,8 +99,9 @@ class LeadController extends Controller
         $categories = Master::where('type', 'category')->where('is_active', true)->orderBy('name')->pluck('name');
         $sources = Master::where('type', 'source')->where('is_active', true)->orderBy('name')->pluck('name');
         $industries = Master::where('type', 'industry')->where('is_active', true)->orderBy('name')->pluck('name');
+        $clients = Client::orderBy('name')->get();
 
-        return view('leads.edit', ['lead' => $lead, 'nextCode' => $lead->lead_code, 'categories' => $categories, 'sources' => $sources, 'industries' => $industries]);
+        return view('leads.edit', ['lead' => $lead, 'nextCode' => $lead->lead_code, 'categories' => $categories, 'sources' => $sources, 'industries' => $industries, 'clients' => $clients]);
     }
 
     public function update(Request $request, Lead $lead): RedirectResponse|JsonResponse
@@ -175,7 +179,7 @@ class LeadController extends Controller
                 ->orWhere('company', 'like', "%{$q}%"));
         }
 
-        $leads = $query->orderByRaw('follow_up_date IS NULL, follow_up_date ASC')->get();
+        $leads = $query->with('followups')->orderByRaw('follow_up_date IS NULL, follow_up_date ASC')->get();
         $allOpenLeads = Lead::whereNotIn('status', ['Converted', 'Lost'])->orderBy('company')->get();
 
         if ($request->ajax() || $request->wantsJson()) {
@@ -191,9 +195,21 @@ class LeadController extends Controller
     public function updateFollowup(Request $request, Lead $lead): JsonResponse
     {
         $data = $request->validate([
+            'interaction_type' => ['nullable', 'string', 'max:100'],
+            'conversation_date' => ['nullable', 'date'],
+            'outcome' => ['nullable', 'string', 'max:100'],
             'follow_up_date' => ['required', 'date'],
             'status' => ['required', 'in:New,Contacted,Follow-up,Quotation Sent,Converted,Lost'],
             'notes' => ['nullable', 'string'],
+        ]);
+
+        LeadFollowup::create([
+            'lead_id' => $lead->id,
+            'interaction_type' => $data['interaction_type'] ?: 'Follow-up Call',
+            'conversation_date' => $data['conversation_date'] ?: now()->toDateString(),
+            'outcome' => $data['outcome'] ?: null,
+            'summary' => $data['notes'] ?: null,
+            'next_follow_up_date' => $data['follow_up_date'],
         ]);
 
         $lead->update([
@@ -204,8 +220,16 @@ class LeadController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "Follow-up scheduled for {$lead->company} on {$lead->follow_up_date}.",
+            'message' => "Conversation logged & next follow-up set for {$lead->company} ({$lead->follow_up_date}).",
             'lead' => $lead,
+        ]);
+    }
+
+    public function followupHistory(Lead $lead): JsonResponse
+    {
+        return response()->json([
+            'lead' => $lead,
+            'history' => $lead->followups()->get(),
         ]);
     }
 
