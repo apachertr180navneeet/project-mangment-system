@@ -24,13 +24,6 @@
     { id: 'milestones', label: 'Milestones', icon: 'bi-flag', href: 'pages/projects/milestones.html' },
     { id: 'timeline', label: 'Project Timeline', icon: 'bi-clock-history', href: 'pages/projects/project-timeline.html' },
 
-    { section: 'TEAM MANAGEMENT' },
-    { id: 'employees', label: 'Employees', icon: 'bi-people', href: 'pages/employees/employees.html' },
-    { id: 'departments', label: 'Departments', icon: 'bi-diagram-3', href: 'pages/employees/departments.html' },
-    { id: 'attendance', label: 'Attendance', icon: 'bi-fingerprint', href: 'pages/attendance/attendance.html' },
-    { id: 'leaves', label: 'Leave Management', icon: 'bi-calendar-x', href: 'pages/attendance/leaves.html' },
-    { id: 'work-reports', label: 'Work Reports', icon: 'bi-journal-text', href: 'pages/employees/work-reports.html' },
-
     { section: 'FINANCE' },
     { id: 'payments', label: 'Payments', icon: 'bi-currency-rupee', href: 'pages/finance/payments.html' },
     { id: 'outstanding', label: 'Outstanding Payments', icon: 'bi-exclamation-circle', href: 'pages/finance/outstanding.html' },
@@ -47,7 +40,6 @@
     { id: 'business-reports', label: 'Business Reports', icon: 'bi-graph-up-arrow', href: 'pages/reports/business-reports.html' },
     { id: 'project-reports', label: 'Project Reports', icon: 'bi-bar-chart-line', href: 'pages/reports/project-reports.html' },
     { id: 'financial-reports', label: 'Financial Reports', icon: 'bi-pie-chart', href: 'pages/reports/financial-reports.html' },
-    { id: 'employee-reports', label: 'Employee Reports', icon: 'bi-person-workspace', href: 'pages/reports/employee-reports.html' },
 
     { section: 'CLIENT PORTAL' },
     { id: 'cp-dashboard', label: 'Client Dashboard', icon: 'bi-house-door', href: 'pages/client-portal/dashboard.html' },
@@ -179,6 +171,10 @@
   }
 
   function renderShell() {
+    if (!localStorage.getItem('gsg_logged_in')) {
+      window.location.href = resolveUrl('login.html');
+      return;
+    }
     const db = window.ERPData.loadDB();
     const pageId = document.body.getAttribute('data-page') || 'dashboard';
     const pageTitle = document.body.getAttribute('data-title') || 'Dashboard';
@@ -288,7 +284,8 @@
                   <a class="dropdown-item rounded small" href="${resolveUrl('pages/client-portal/dashboard.html')}"><i class="bi bi-person-badge me-2"></i>Client Portal Demo</a>
                   <a class="dropdown-item rounded small" href="${resolveUrl('pages/dashboard/sitemap.html')}"><i class="bi bi-grid-3x3-gap me-2"></i>Prototype Page Index</a>
                   <div class="dropdown-divider"></div>
-                  <button class="dropdown-item rounded small text-danger" id="erpResetDemoBtn" type="button"><i class="bi bi-arrow-counterclockwise me-2"></i>Reset Demo Data</button>
+                  <button class="dropdown-item rounded small text-warning" id="erpResetDemoBtn" type="button"><i class="bi bi-arrow-counterclockwise me-2"></i>Reset Demo Data</button>
+                  <button class="dropdown-item rounded small text-danger" id="erpLogoutBtn" type="button"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
                 </div>
               </div>
             </div>
@@ -377,6 +374,14 @@
         window.ERPData.resetDB();
         toast('Demo data reset to defaults!', 'success');
         setTimeout(() => window.location.reload(), 600);
+      });
+    }
+
+    const logoutBtn = document.getElementById('erpLogoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', () => {
+        localStorage.removeItem('gsg_logged_in');
+        window.location.href = resolveUrl('login.html');
       });
     }
 

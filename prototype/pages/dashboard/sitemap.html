@@ -32,7 +32,8 @@
   <script>
     window.ERPApp.renderShell();
     const groups = [
-      { title: 'Dashboard', links: [
+      { title: 'Dashboard & Auth', links: [
+        ['Login Screen (Owner & Client)', '../../login.html'],
         ['Executive Dashboard', '../../index.html'],
         ['Prototype Page Index', 'sitemap.html']
       ]},
@@ -67,16 +68,7 @@
         ['Add / Edit Task', '../tasks/task-form.html'],
         ['Task Details & Subtasks', '../tasks/task-details.html?id=TSK-102']
       ]},
-      { title: 'Team, Attendance & Leaves', links: [
-        ['Employee Listing', '../employees/employees.html'],
-        ['Add / Edit Employee', '../employees/employee-form.html'],
-        ['Employee Profile', '../employees/employee-profile.html?id=EMP-004'],
-        ['Departments', '../employees/departments.html'],
-        ['Daily Work Reports', '../employees/work-reports.html'],
-        ['Attendance Dashboard & List', '../attendance/attendance.html'],
-        ['Manual Attendance Entry', '../attendance/manual-attendance.html'],
-        ['Leave Management & Approval', '../attendance/leaves.html']
-      ]},
+      { title: 'Communication & Reminders', links: [
       { title: 'Finance, Invoices & Expenses', links: [
         ['Payments Dashboard & List', '../finance/payments.html'],
         ['Add Payment', '../finance/payment-form.html'],
@@ -98,8 +90,7 @@
       { title: 'Reports & Analytics', links: [
         ['Business Reports (Leads, Sales, Quotations)', '../reports/business-reports.html'],
         ['Project & Task Reports', '../reports/project-reports.html'],
-        ['Financial & Profitability Reports', '../reports/financial-reports.html'],
-        ['Employee Productivity Reports', '../reports/employee-reports.html']
+        ['Financial & Profitability Reports', '../reports/financial-reports.html']
       ]},
       { title: 'Client Portal', links: [
         ['Client Portal Dashboard', '../client-portal/dashboard.html'],

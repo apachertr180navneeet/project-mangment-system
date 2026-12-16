@@ -122,26 +122,20 @@
         options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
       });
 
-      // Employee Productivity (Completed vs Pending Tasks)
-      const devs = db.employees.filter(e => ['Developer', 'Project Manager'].includes(e.role));
+      // Task Status Overview
+      const taskStatuses = ['To Do', 'In Progress', 'Review', 'Done'];
       new Chart(document.getElementById('chartEmployeeProductivity'), {
         type: 'bar',
         data: {
-          labels: devs.map(d => d.name.split(' ')[0]),
-          datasets: [
-            {
-              label: 'Completed Tasks',
-              data: devs.map(d => db.tasks.filter(t => t.assignees.includes(d.name) && t.status === 'Done').length),
-              backgroundColor: '#16A34A'
-            },
-            {
-              label: 'Active Tasks',
-              data: devs.map(d => db.tasks.filter(t => t.assignees.includes(d.name) && t.status !== 'Done').length),
-              backgroundColor: '#2563EB'
-            }
-          ]
+          labels: taskStatuses,
+          datasets: [{
+            label: 'Tasks',
+            data: taskStatuses.map(st => db.tasks.filter(t => t.status === st).length),
+            backgroundColor: ['#94A3B8', '#2563EB', '#F59E0B', '#16A34A'],
+            borderRadius: 6
+          }]
         },
-        options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true } } }
+        options: { responsive: true, plugins: { legend: { display: false } } }
       });
     }
 
