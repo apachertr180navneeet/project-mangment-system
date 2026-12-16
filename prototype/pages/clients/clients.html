@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clients | GSG WebSoft ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+  <link href="../../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body data-base="../.." data-page="clients" data-title="Client Management" data-breadcrumb="CRM & Sales / Clients">
+  <div id="erp-page-content">
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <div class="d-flex flex-wrap gap-2">
+          <input type="text" id="clientSearch" class="form-control form-control-sm" style="width:230px;" placeholder="Search client, company, GSTIN...">
+          <select id="clientStatusFilter" class="form-select form-select-sm" style="width:140px;">
+            <option value="">All Status</option><option>Active</option><option>Inactive</option>
+          </select>
+        </div>
+        <a href="client-form.html" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Client</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-erp">
+          <thead><tr><th>Code</th><th>Company &amp; Contact</th><th>Mobile / Email</th><th>Type</th><th>GSTIN</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+          <tbody id="clientsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/modules.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script>
+    window.ERPApp.renderShell();
+    function renderClients() {
+      const db = window.ERPData.loadDB();
+      const q = document.getElementById('clientSearch').value.trim().toLowerCase();
+      const st = document.getElementById('clientStatusFilter').value;
+      const list = db.clients.filter(c =>
+        (!q || (c.code + ' ' + c.company + ' ' + c.name + ' ' + c.gstin).toLowerCase().includes(q)) &&
+        (!st || c.status === st)
+      );
+      document.getElementById('clientsBody').innerHTML = list.map(c => `
+        <tr>
+          <td><a href="client-profile.html?id=${c.id}" class="fw-semibold">${window.ERPApp.escapeHtml(c.code)}</a></td>
+          <td><div class="fw-semibold">${window.ERPApp.escapeHtml(c.company)}</div><div class="small text-muted">${window.ERPApp.escapeHtml(c.contactPerson)}</div></td>
+          <td><div>${window.ERPApp.escapeHtml(c.mobile)}</div><div class="small text-muted">${window.ERPApp.escapeHtml(c.email)}</div></td>
+          <td>${window.ERPApp.escapeHtml(c.type)}</td>
+          <td class="small">${window.ERPApp.escapeHtml(c.gstin || 'Unregistered')}</td>
+          <td>${window.ERPApp.statusBadge(c.status)}</td>
+          <td class="text-end">
+            <a href="client-profile.html?id=${c.id}" class="btn btn-sm btn-light border" title="Profile"><i class="bi bi-eye"></i></a>
+            <a href="client-form.html?id=${c.id}" class="btn btn-sm btn-light border" title="Edit"><i class="bi bi-pencil"></i></a>
+            <button class="btn btn-sm btn-light border text-danger" onclick="deleteClient('${c.id}')" title="Delete"><i class="bi bi-trash"></i></button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="7" class="text-center text-muted py-4">No clients found.</td></tr>`;
+    }
+    window.deleteClient = function (id) {
+      window.ERPApp.confirmDelete('Delete Client?', `Remove client ${id}?`, () => {
+        const db = window.ERPData.loadDB();
+        db.clients = db.clients.filter(c => c.id !== id);
+        window.ERPData.saveDB(db);
+        window.ERPApp.toast('Client deleted');
+        renderClients();
+      });
+    };
+    document.getElementById('clientSearch').addEventListener('input', renderClients);
+    document.getElementById('clientStatusFilter').addEventListener('change', renderClients);
+    renderClients();
+  </script>
+</body>
+</html>

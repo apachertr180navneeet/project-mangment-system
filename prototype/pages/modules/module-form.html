@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module Form | GSG WebSoft ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+  <link href="../../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body data-base="../.." data-page="modules" data-title="Add / Edit Project Module" data-breadcrumb="Project Management / Modules / Form">
+  <div id="erp-page-content">
+    <div class="erp-card">
+      <div class="erp-card-header"><h6 class="erp-card-title" id="formTitle">Add Module</h6><a href="modules.html" class="btn btn-sm btn-outline-secondary">Back</a></div>
+      <div class="erp-card-body">
+        <form id="modForm" class="row g-3">
+          <div class="col-md-4"><label class="form-label small fw-semibold">Module Name *</label><input type="text" id="name" class="form-control" required></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Project *</label><select id="projectId" class="form-select"></select></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Assigned Employee</label><select id="emp" class="form-select"></select></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Start Date</label><input type="date" id="startDate" class="form-control" value="2026-12-16"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Deadline</label><input type="date" id="deadline" class="form-control" value="2027-01-15"></div>
+          <div class="col-md-2"><label class="form-label small fw-semibold">Priority</label><select id="priority" class="form-select"><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></div>
+          <div class="col-md-2"><label class="form-label small fw-semibold">Progress %</label><input type="number" id="progress" class="form-control" min="0" max="100" value="0"></div>
+          <div class="col-md-2"><label class="form-label small fw-semibold">Status</label><select id="status" class="form-select"><option>Planning</option><option>In Progress</option><option>Testing</option><option>Client Review</option><option>Completed</option></select></div>
+          <div class="col-12"><label class="form-label small fw-semibold">Description</label><textarea id="description" class="form-control" rows="2"></textarea></div>
+          <div class="col-12"><button type="submit" class="btn btn-primary">Save Module</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/modules.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script>
+    window.ERPApp.renderShell();
+    const db = window.ERPData.loadDB();
+    document.getElementById('projectId').innerHTML = db.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    document.getElementById('emp').innerHTML = db.employees.map(e => `<option value="${e.name}">${e.name}</option>`).join('');
+    const editId = window.ERPApp.getQueryParam('id');
+    const ex = editId ? db.modules.find(m => m.id === editId) : null;
+    if (ex) {
+      document.getElementById('formTitle').textContent = `Edit Module: ${ex.name}`;
+      ['name','projectId','startDate','deadline','priority','progress','status','description'].forEach(f => document.getElementById(f).value = ex[f] || '');
+      if (ex.employees && ex.employees[0]) document.getElementById('emp').value = ex.employees[0];
+    }
+    document.getElementById('modForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const rec = {
+        id: ex ? ex.id : window.ERPData.nextId(db.modules, 'MOD-', 3),
+        projectId: document.getElementById('projectId').value,
+        name: document.getElementById('name').value.trim(),
+        description: document.getElementById('description').value.trim(),
+        employees: [document.getElementById('emp').value],
+        startDate: document.getElementById('startDate').value,
+        deadline: document.getElementById('deadline').value,
+        priority: document.getElementById('priority').value,
+        budget: ex ? ex.budget : 100000,
+        progress: Number(document.getElementById('progress').value || 0),
+        status: document.getElementById('status').value
+      };
+      if (ex) db.modules[db.modules.findIndex(m => m.id === ex.id)] = rec;
+      else db.modules.unshift(rec);
+      window.ERPData.saveDB(db);
+      window.ERPApp.toast('Module saved');
+      setTimeout(() => { window.location.href = 'modules.html'; }, 500);
+    });
+  </script>
+</body>
+</html>

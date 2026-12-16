@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leave Management | GSG WebSoft ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+  <link href="../../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body data-base="../.." data-page="leaves" data-title="Leave Management" data-breadcrumb="Team Management / Leave Management">
+  <div id="erp-page-content">
+    <div class="erp-card">
+      <div class="erp-card-header"><h6 class="erp-card-title">Leave Applications &amp; Approvals</h6><button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#lvModal"><i class="bi bi-plus-lg me-1"></i>Apply Leave</button></div>
+      <div class="table-responsive"><table class="table table-erp"><thead><tr><th>ID</th><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th class="text-end">Action</th></tr></thead><tbody id="lvBody"></tbody></table></div>
+    </div>
+    <div class="modal fade" id="lvModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h6 class="modal-title fw-bold">Apply Leave</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <form id="lvForm"><div class="modal-body row g-2">
+        <div class="col-12"><label class="form-label small">Employee</label><select id="lvEmp" class="form-select"></select></div>
+        <div class="col-md-6"><label class="form-label small">Type</label><select id="lvType" class="form-select"><option>Casual Leave</option><option>Sick Leave</option><option>Earned Leave</option></select></div>
+        <div class="col-md-6"><label class="form-label small">Days</label><input type="number" id="lvDays" class="form-control" value="1" min="1"></div>
+        <div class="col-md-6"><label class="form-label small">From</label><input type="date" id="lvFrom" class="form-control" value="2026-12-21"></div>
+        <div class="col-md-6"><label class="form-label small">To</label><input type="date" id="lvTo" class="form-control" value="2026-12-21"></div>
+        <div class="col-12"><label class="form-label small">Reason</label><input type="text" id="lvReason" class="form-control" required></div>
+      </div><div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Submit</button></div></form>
+    </div></div></div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/modules.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script>
+    window.ERPApp.renderShell();
+    const db = window.ERPData.loadDB();
+    document.getElementById('lvEmp').innerHTML = db.employees.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+    function render() {
+      document.getElementById('lvBody').innerHTML = db.leaves.map(l => `
+        <tr>
+          <td>${l.id}</td><td class="fw-semibold">${window.ERPModules.employeeName(db, l.employeeId)}</td><td>${l.type}</td>
+          <td>${l.fromDate} to ${l.toDate}</td><td>${l.days}</td><td>${window.ERPApp.escapeHtml(l.reason)}</td><td>${window.ERPApp.statusBadge(l.status)}</td>
+          <td class="text-end">
+            ${l.status === 'Pending' ? `<button class="btn btn-sm btn-outline-success" onclick="setLv('${l.id}','Approved')">Approve</button> <button class="btn btn-sm btn-outline-danger" onclick="setLv('${l.id}','Rejected')">Reject</button>` : '-'}
+          </td>
+        </tr>
+      `).join('');
+    }
+    window.setLv = function (id, st) { const l = db.leaves.find(x => x.id === id); if (l) { l.status = st; window.ERPData.saveDB(db); window.ERPApp.toast(`Leave ${st}`); render(); } };
+    document.getElementById('lvForm').addEventListener('submit', e => {
+      e.preventDefault();
+      db.leaves.unshift({ id: window.ERPData.nextId(db.leaves, 'LVE-', 3), employeeId: document.getElementById('lvEmp').value, type: document.getElementById('lvType').value, fromDate: document.getElementById('lvFrom').value, toDate: document.getElementById('lvTo').value, days: Number(document.getElementById('lvDays').value || 1), reason: document.getElementById('lvReason').value, status: 'Pending' });
+      window.ERPData.saveDB(db);
+      bootstrap.Modal.getInstance(document.getElementById('lvModal')).hide();
+      window.ERPApp.toast('Leave application submitted');
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

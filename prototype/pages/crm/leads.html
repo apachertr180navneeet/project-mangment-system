@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leads | GSG WebSoft ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+  <link href="../../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body data-base="../.." data-page="leads" data-title="Lead Management" data-breadcrumb="CRM & Sales / Leads">
+  <div id="erp-page-content">
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <input type="text" id="leadSearch" class="form-control form-control-sm" style="width:220px;" placeholder="Search client, company, ID...">
+          <select id="leadStatusFilter" class="form-select form-select-sm" style="width:160px;">
+            <option value="">All Statuses</option>
+            <option>New</option><option>Contacted</option><option>Follow-up</option>
+            <option>Quotation Sent</option><option>Converted</option><option>Lost</option>
+          </select>
+          <select id="leadSourceFilter" class="form-select form-select-sm" style="width:150px;">
+            <option value="">All Sources</option>
+            <option>Website</option><option>Referral</option><option>Google Ads</option>
+            <option>Instagram</option><option>LinkedIn</option><option>Cold Call</option><option>WhatsApp</option><option>IndiaMART</option>
+          </select>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="lead-followups.html" class="btn btn-sm btn-outline-secondary"><i class="bi bi-calendar-check me-1"></i>Follow-ups</a>
+          <a href="lead-form.html" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Lead</a>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-erp">
+          <thead>
+            <tr>
+              <th>Lead ID</th>
+              <th>Date</th>
+              <th>Client &amp; Company</th>
+              <th>Category</th>
+              <th>Budget</th>
+              <th>Follow-up</th>
+              <th>Sales Person</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="leadsTableBody"></tbody>
+        </table>
+      </div>
+      <div class="p-3 border-top" id="leadsPagination"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/modules.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script>
+    window.ERPApp.renderShell();
+    let currentPage = 1;
+
+    function renderLeads() {
+      const db = window.ERPData.loadDB();
+      const q = document.getElementById('leadSearch').value.trim().toLowerCase();
+      const st = document.getElementById('leadStatusFilter').value;
+      const src = document.getElementById('leadSourceFilter').value;
+
+      const filtered = db.leads.filter(l => {
+        const matchQ = !q || (l.id + ' ' + l.clientName + ' ' + l.company + ' ' + l.mobile).toLowerCase().includes(q);
+        const matchSt = !st || l.status === st;
+        const matchSrc = !src || l.source === src;
+        return matchQ && matchSt && matchSrc;
+      });
+
+      const pageInfo = window.ERPModules.paginate(filtered, currentPage, 8);
+      const tbody = document.getElementById('leadsTableBody');
+
+      tbody.innerHTML = pageInfo.items.length ? pageInfo.items.map(l => `
+        <tr>
+          <td><a href="lead-details.html?id=${l.id}" class="fw-semibold">${window.ERPApp.escapeHtml(l.id)}</a></td>
+          <td>${window.ERPApp.escapeHtml(l.date)}</td>
+          <td>
+            <div class="fw-semibold">${window.ERPApp.escapeHtml(l.company)}</div>
+            <div class="small text-muted">${window.ERPApp.escapeHtml(l.clientName)} &bull; ${window.ERPApp.escapeHtml(l.mobile)}</div>
+          </td>
+          <td>${window.ERPApp.escapeHtml(l.category)}<div class="small text-muted">${window.ERPApp.escapeHtml(l.source)}</div></td>
+          <td class="fw-semibold">${window.ERPData.formatINR(l.budget)}</td>
+          <td>${window.ERPApp.escapeHtml(l.followUpDate)}</td>
+          <td>${window.ERPApp.escapeHtml(l.salesPerson)}</td>
+          <td>${window.ERPApp.statusBadge(l.status)}</td>
+          <td class="text-end">
+            <div class="dropdown">
+              <button class="btn btn-sm btn-light border dropdown-toggle" data-bs-toggle="dropdown">Actions</button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="lead-details.html?id=${l.id}"><i class="bi bi-eye me-2"></i>View Details</a></li>
+                <li><a class="dropdown-item" href="lead-form.html?id=${l.id}"><i class="bi bi-pencil me-2"></i>Edit Lead</a></li>
+                <li><a class="dropdown-item" href="${window.ERPApp.buildWhatsAppUrl(l.whatsapp || l.mobile, 'Hello ' + l.clientName + ', following up regarding ' + l.category)}" target="_blank"><i class="bi bi-whatsapp text-success me-2"></i>WhatsApp</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><button class="dropdown-item text-danger" onclick="deleteLead('${l.id}')"><i class="bi bi-trash me-2"></i>Delete</button></li>
+              </ul>
+            </div>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="9" class="text-center text-muted py-4">No leads match your filters.</td></tr>`;
+
+      window.ERPModules.renderPagination(document.getElementById('leadsPagination'), pageInfo, (p) => {
+        currentPage = p;
+        renderLeads();
+      });
+    }
+
+    window.deleteLead = function (id) {
+      window.ERPApp.confirmDelete('Delete Lead?', `Remove lead ${id}?`, () => {
+        const db = window.ERPData.loadDB();
+        db.leads = db.leads.filter(l => l.id !== id);
+        window.ERPModules.logAudit(db, `Deleted lead ${id}`, 'CRM');
+        window.ERPData.saveDB(db);
+        window.ERPApp.toast('Lead deleted');
+        renderLeads();
+      });
+    };
+
+    ['leadSearch', 'leadStatusFilter', 'leadSourceFilter'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => { currentPage = 1; renderLeads(); });
+      document.getElementById(id).addEventListener('change', () => { currentPage = 1; renderLeads(); });
+    });
+
+    renderLeads();
+  </script>
+</body>
+</html>

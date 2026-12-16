@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quotation Details | GSG WebSoft ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+  <link href="../../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body data-base="../.." data-page="quotations" data-title="Quotation Details & Revisions" data-breadcrumb="CRM & Sales / Quotations / Details">
+  <div id="erp-page-content"><div id="qtnDetailsWrap"></div></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/modules.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script>
+    window.ERPApp.renderShell();
+    const db = window.ERPData.loadDB();
+    const id = window.ERPApp.getQueryParam('id') || (db.quotations[0] && db.quotations[0].id);
+    const q = db.quotations.find(x => x.id === id);
+
+    function render() {
+      if (!q) return;
+      const t = window.ERPData.calcDocumentTotals(q);
+      document.getElementById('qtnDetailsWrap').innerHTML = `
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <div><h5 class="fw-bold mb-0">${q.id} — ${window.ERPApp.escapeHtml(q.projectName)}</h5><div class="small text-muted">Client: ${window.ERPModules.clientName(db, q.clientId)}</div></div>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="quotation-preview.html?id=${q.id}" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer me-1"></i>Preview / PDF</a>
+            <button class="btn btn-sm btn-outline-info" onclick="setStatus('Sent')">Mark Sent</button>
+            <button class="btn btn-sm btn-outline-success" onclick="setStatus('Approved')">Mark Approved</button>
+            <button class="btn btn-sm btn-outline-danger" onclick="setStatus('Rejected')">Mark Rejected</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="reviseQtn()">Revise</button>
+            <button class="btn btn-sm btn-primary" onclick="convertToProject()">Convert to Project</button>
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-lg-8">
+            <div class="erp-card">
+              <div class="erp-card-header"><h6 class="erp-card-title">Quotation Breakdown</h6>${window.ERPApp.statusBadge(q.status)}</div>
+              <div class="table-responsive">
+                <table class="table table-erp">
+                  <thead><tr><th>Item</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead>
+                  <tbody>${q.items.map(i => `<tr><td>${window.ERPApp.escapeHtml(i.name)}</td><td>${i.qty}</td><td>${window.ERPData.formatINR(i.unitPrice)}</td><td>${window.ERPData.formatINR(i.qty * i.unitPrice)}</td></tr>`).join('')}</tbody>
+                </table>
+              </div>
+              <div class="p-3 border-top text-end">
+                <div class="small">Subtotal: ${window.ERPData.formatINR(t.subtotal)} | Discount: ${window.ERPData.formatINR(t.discount)} | GST: ${window.ERPData.formatINR(t.gstAmount)}</div>
+                <div class="fs-5 fw-bold text-primary">Grand Total: ${window.ERPData.formatINR(t.grandTotal)}</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="erp-card">
+              <div class="erp-card-header"><h6 class="erp-card-title">Revision History</h6></div>
+              <div class="erp-card-body">
+                <div class="erp-timeline">
+                  ${(q.revisions || []).map(r => `
+                    <div class="erp-timeline-item">
+                      <div class="fw-semibold small">${r.version} (${r.date})</div>
+                      <div class="small text-muted">${window.ERPApp.escapeHtml(r.note)} &bull; ${window.ERPData.formatINR(r.total)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.setStatus = function (st) {
+      q.status = st;
+      window.ERPData.saveDB(db);
+      window.ERPApp.toast(`Quotation marked as ${st}`);
+      render();
+    };
+    window.reviseQtn = function () {
+      const ver = 'v1.' + (q.revisions ? q.revisions.length : 1);
+      q.revisions = q.revisions || [];
+      q.revisions.push({ version: ver, date: '2026-12-16', note: 'Revised scope/pricing', total: window.ERPData.calcDocumentTotals(q).grandTotal });
+      window.ERPData.saveDB(db);
+      window.ERPApp.toast(`Revision ${ver} logged`);
+      render();
+    };
+    window.convertToProject = function () {
+      q.status = 'Approved';
+      const newPrj = {
+        id: window.ERPData.nextId(db.projects, 'PRJ-', 3),
+        code: 'GSG-P' + String(db.projects.length + 1).padStart(2, '0'),
+        name: q.projectName,
+        clientId: q.clientId,
+        leadId: '',
+        quotationId: q.id,
+        receivedDate: '2026-12-16',
+        approvalDate: '2026-12-16',
+        startDate: '2026-12-18',
+        expectedDelivery: '2027-02-28',
+        actualDelivery: '',
+        amount: window.ERPData.calcDocumentTotals(q).grandTotal,
+        manager: 'Vikramaditya Nair',
+        team: ['Vikramaditya Nair', 'Ananya Deshmukh'],
+        priority: 'High',
+        status: 'Planning',
+        progress: 5,
+        description: `Converted from ${q.id}`
+      };
+      db.projects.unshift(newPrj);
+      window.ERPData.saveDB(db);
+      window.ERPApp.toast('Converted to Project ' + newPrj.code);
+      setTimeout(() => { window.location.href = `../projects/project-details.html?id=${newPrj.id}`; }, 600);
+    };
+
+    render();
+  </script>
+</body>
+</html>

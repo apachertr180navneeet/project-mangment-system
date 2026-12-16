@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reminders | GSG WebSoft ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+  <link href="../../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body data-base="../.." data-page="reminders" data-title="Reminders &amp; Scheduled Alerts" data-breadcrumb="Communication / Reminders">
+  <div id="erp-page-content">
+    <div class="row g-3 mb-3" id="remKpis"></div>
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <div class="btn-group btn-group-sm" id="remFilterGroup">
+          <button class="btn btn-outline-primary active" data-filter="all">All</button>
+          <button class="btn btn-outline-primary" data-filter="today">Today</button>
+          <button class="btn btn-outline-primary" data-filter="upcoming">Upcoming</button>
+          <button class="btn btn-outline-primary" data-filter="overdue">Overdue</button>
+          <button class="btn btn-outline-primary" data-filter="completed">Completed</button>
+        </div>
+        <a href="reminder-form.html" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Reminder</a>
+      </div>
+      <div class="table-responsive"><table class="table table-erp"><thead><tr><th>Title</th><th>Category</th><th>Due Date &amp; Time</th><th>Related</th><th>Status</th><th class="text-end">Action</th></tr></thead><tbody id="remBody"></tbody></table></div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/modules.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script>
+    window.ERPApp.renderShell();
+    const today = '2026-12-16';
+    let filterMode = 'all';
+
+    function render() {
+      const db = window.ERPData.loadDB();
+      const todayCount = db.reminders.filter(r => r.status !== 'Completed' && r.dueDate === today).length;
+      const upcomingCount = db.reminders.filter(r => r.status !== 'Completed' && r.dueDate > today).length;
+      const overdueCount = db.reminders.filter(r => r.status !== 'Completed' && r.dueDate < today).length;
+      const compCount = db.reminders.filter(r => r.status === 'Completed').length;
+
+      document.getElementById('remKpis').innerHTML = `
+        <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Today's Reminders</div><div class="kpi-value text-primary">${todayCount}</div></div></div>
+        <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Upcoming</div><div class="kpi-value text-info">${upcomingCount}</div></div></div>
+        <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Overdue</div><div class="kpi-value text-danger">${overdueCount}</div></div></div>
+        <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Completed</div><div class="kpi-value text-success">${compCount}</div></div></div>
+      `;
+
+      const list = db.reminders.filter(r => {
+        if (filterMode === 'today') return r.status !== 'Completed' && r.dueDate === today;
+        if (filterMode === 'upcoming') return r.status !== 'Completed' && r.dueDate > today;
+        if (filterMode === 'overdue') return r.status !== 'Completed' && r.dueDate < today;
+        if (filterMode === 'completed') return r.status === 'Completed';
+        return true;
+      });
+
+      document.getElementById('remBody').innerHTML = list.map(r => `
+        <tr>
+          <td class="fw-semibold">${window.ERPApp.escapeHtml(r.title)}</td>
+          <td><span class="badge bg-light text-dark border">${r.category}</span></td>
+          <td>${r.dueDate} ${r.time}</td>
+          <td>${r.related}</td>
+          <td>${window.ERPApp.statusBadge(r.status === 'Pending' && r.dueDate < today ? 'Delayed' : r.status)}</td>
+          <td class="text-end">
+            ${r.status !== 'Completed' ? `<button class="btn btn-sm btn-outline-success" onclick="markDone('${r.id}')">Complete</button>` : '-'}
+          </td>
+        </tr>
+      `).join('');
+    }
+    window.markDone = function (id) {
+      const db = window.ERPData.loadDB();
+      const r = db.reminders.find(x => x.id === id);
+      if (r) { r.status = 'Completed'; window.ERPData.saveDB(db); window.ERPApp.toast('Reminder completed'); render(); }
+    };
+    document.querySelectorAll('#remFilterGroup button').forEach(b => b.addEventListener('click', function () {
+      document.querySelectorAll('#remFilterGroup button').forEach(x => x.classList.remove('active'));
+      this.classList.add('active');
+      filterMode = this.dataset.filter;
+      render();
+    }));
+    render();
+  </script>
+</body>
+</html>

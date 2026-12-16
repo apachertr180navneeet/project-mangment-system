@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create / Edit Quotation | GSG WebSoft ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+  <link href="../../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body data-base="../.." data-page="quotations" data-title="Create / Edit Quotation" data-breadcrumb="CRM & Sales / Quotations / Form">
+  <div id="erp-page-content">
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h6 class="erp-card-title" id="qtnFormTitle">Create New Quotation</h6>
+        <a href="quotations.html" class="btn btn-sm btn-outline-secondary">Back to Quotations</a>
+      </div>
+      <div class="erp-card-body">
+        <form id="qtnForm" class="row g-3">
+          <div class="col-md-3"><label class="form-label small fw-semibold">Quotation Number</label><input type="text" id="qtnId" class="form-control" readonly></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Quotation Date</label><input type="date" id="qtnDate" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Expiry Date</label><input type="date" id="expiryDate" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Client *</label><select id="clientId" class="form-select" required></select></div>
+
+          <div class="col-md-4"><label class="form-label small fw-semibold">Project Name *</label><input type="text" id="projectName" class="form-control" required></div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Pricing Type</label>
+            <select id="pricingType" class="form-select">
+              <option>Fixed Package Pricing</option>
+              <option>Custom Module Pricing</option>
+            </select>
+          </div>
+          <div class="col-md-4" id="pkgSelectWrap">
+            <label class="form-label small fw-semibold">Load Fixed Package</label>
+            <select id="packageId" class="form-select"><option value="">-- Select Package --</option></select>
+          </div>
+
+          <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <label class="form-label small fw-bold mb-0">Modules / Features / Line Items</label>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="addItemBtn"><i class="bi bi-plus-lg me-1"></i>Add Item</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-bordered table-sm align-middle">
+                <thead class="table-light"><tr><th>Module / Service Description</th><th width="90">Qty</th><th width="160">Unit Price (₹)</th><th width="150">Line Total</th><th width="50"></th></tr></thead>
+                <tbody id="itemsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="col-md-7">
+            <div class="mb-2"><label class="form-label small fw-semibold">Payment Terms</label><input type="text" id="paymentTerms" class="form-control" value="40% Advance, 40% UAT Delivery, 20% Go-Live"></div>
+            <div><label class="form-label small fw-semibold">Terms &amp; Conditions</label><textarea id="terms" class="form-control" rows="3">1. GST applicable as per Govt norms.
+2. Delivery timeline starts after advance receipt.</textarea></div>
+          </div>
+
+          <div class="col-md-5">
+            <div class="p-3 bg-light rounded border">
+              <div class="d-flex justify-content-between mb-2"><span>Subtotal</span><strong id="lblSubtotal">₹0</strong></div>
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span>Discount (₹)</span>
+                <input type="number" id="discount" class="form-control form-control-sm text-end" style="width:130px;" value="0" min="0">
+              </div>
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" id="gstEnabled" checked>
+                  <label class="form-check-label small fw-semibold" for="gstEnabled">Apply GST (%)</label>
+                </div>
+                <input type="number" id="gstPercent" class="form-control form-control-sm text-end" style="width:90px;" value="18" min="0" max="28">
+              </div>
+              <div class="d-flex justify-content-between mb-2"><span>GST Amount</span><strong id="lblGst">₹0</strong></div>
+              <hr class="my-2">
+              <div class="d-flex justify-content-between fs-5 fw-bold text-primary"><span>Grand Total</span><span id="lblGrandTotal">₹0</span></div>
+            </div>
+          </div>
+
+          <div class="col-12 d-flex flex-wrap gap-2">
+            <button type="submit" data-status="Draft" class="btn btn-outline-secondary">Save Draft</button>
+            <button type="submit" data-status="Sent" class="btn btn-primary">Save &amp; Mark Sent</button>
+            <a href="quotations.html" class="btn btn-light border">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/modules.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script>
+    window.ERPApp.renderShell();
+    const db = window.ERPData.loadDB();
+    const editId = window.ERPApp.getQueryParam('id');
+    const pkgParam = window.ERPApp.getQueryParam('pkg');
+
+    document.getElementById('clientId').innerHTML = db.clients.map(c => `<option value="${c.id}">${c.company} (${c.contactPerson})</option>`).join('');
+    document.getElementById('packageId').innerHTML = '<option value="">-- Select Package --</option>' + db.packages.map(p => `<option value="${p.id}">${p.name} (${window.ERPData.formatINR(p.price)})</option>`).join('');
+
+    let items = [{ name: 'Custom Software Development Module', qty: 1, unitPrice: 120000 }];
+
+    function renderItems() {
+      document.getElementById('itemsBody').innerHTML = items.map((it, idx) => `
+        <tr>
+          <td><input type="text" class="form-control form-control-sm item-name" data-idx="${idx}" value="${window.ERPApp.escapeHtml(it.name)}" required></td>
+          <td><input type="number" class="form-control form-control-sm item-qty" data-idx="${idx}" value="${it.qty}" min="1"></td>
+          <td><input type="number" class="form-control form-control-sm item-price" data-idx="${idx}" value="${it.unitPrice}" min="0"></td>
+          <td class="fw-semibold">${window.ERPData.formatINR(it.qty * it.unitPrice)}</td>
+          <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeItem(${idx})"><i class="bi bi-x"></i></button></td>
+        </tr>
+      `).join('');
+
+      document.querySelectorAll('.item-name').forEach(el => el.addEventListener('input', e => { items[e.target.dataset.idx].name = e.target.value; }));
+      document.querySelectorAll('.item-qty').forEach(el => el.addEventListener('input', e => { items[e.target.dataset.idx].qty = Number(e.target.value || 1); updateTotals(); renderItems(); }));
+      document.querySelectorAll('.item-price').forEach(el => el.addEventListener('input', e => { items[e.target.dataset.idx].unitPrice = Number(e.target.value || 0); updateTotals(); }));
+      updateTotals();
+    }
+
+    window.removeItem = function (idx) {
+      if (items.length > 1) { items.splice(idx, 1); renderItems(); }
+    };
+
+    function updateTotals() {
+      const doc = {
+        items,
+        discount: Number(document.getElementById('discount').value || 0),
+        gstEnabled: document.getElementById('gstEnabled').checked,
+        gstPercent: Number(document.getElementById('gstPercent').value || 0)
+      };
+      const t = window.ERPData.calcDocumentTotals(doc);
+      document.getElementById('lblSubtotal').textContent = window.ERPData.formatINR(t.subtotal);
+      document.getElementById('lblGst').textContent = window.ERPData.formatINR(t.gstAmount);
+      document.getElementById('lblGrandTotal').textContent = window.ERPData.formatINR(t.grandTotal);
+    }
+
+    document.getElementById('addItemBtn').addEventListener('click', () => {
+      items.push({ name: 'Additional Feature / Module', qty: 1, unitPrice: 25000 });
+      renderItems();
+    });
+
+    document.getElementById('packageId').addEventListener('change', (e) => {
+      const p = db.packages.find(x => x.id === e.target.value);
+      if (p) {
+        document.getElementById('projectName').value = p.name;
+        items = [{ name: p.name + ' (' + p.category + ')', qty: 1, unitPrice: p.price }];
+        renderItems();
+      }
+    });
+
+    ['discount', 'gstEnabled', 'gstPercent'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateTotals);
+      document.getElementById(id).addEventListener('change', updateTotals);
+    });
+
+    const existing = editId ? db.quotations.find(q => q.id === editId) : null;
+    if (existing) {
+      document.getElementById('qtnFormTitle').textContent = `Edit Quotation: ${existing.id}`;
+      document.getElementById('qtnId').value = existing.id;
+      document.getElementById('qtnDate').value = existing.date;
+      document.getElementById('expiryDate').value = existing.expiryDate;
+      document.getElementById('clientId').value = existing.clientId;
+      document.getElementById('projectName').value = existing.projectName;
+      document.getElementById('pricingType').value = existing.pricingType;
+      document.getElementById('packageId').value = existing.packageId || '';
+      document.getElementById('discount').value = existing.discount || 0;
+      document.getElementById('gstEnabled').checked = existing.gstEnabled;
+      document.getElementById('gstPercent').value = existing.gstPercent;
+      document.getElementById('paymentTerms').value = existing.paymentTerms;
+      document.getElementById('terms').value = existing.terms;
+      items = JSON.parse(JSON.stringify(existing.items));
+    } else {
+      document.getElementById('qtnId').value = 'QTN-2026-' + String(db.quotations.length + 1).padStart(3, '0');
+      document.getElementById('qtnDate').value = '2026-12-16';
+      document.getElementById('expiryDate').value = '2027-01-15';
+      if (pkgParam) {
+        document.getElementById('packageId').value = pkgParam;
+        document.getElementById('packageId').dispatchEvent(new Event('change'));
+      }
+    }
+
+    renderItems();
+
+    let submitStatus = 'Draft';
+    document.querySelectorAll('#qtnForm button[type="submit"]').forEach(btn => {
+      btn.addEventListener('click', () => { submitStatus = btn.getAttribute('data-status'); });
+    });
+
+    document.getElementById('qtnForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const rec = {
+        id: document.getElementById('qtnId').value,
+        date: document.getElementById('qtnDate').value,
+        expiryDate: document.getElementById('expiryDate').value,
+        clientId: document.getElementById('clientId').value,
+        projectName: document.getElementById('projectName').value.trim(),
+        pricingType: document.getElementById('pricingType').value,
+        packageId: document.getElementById('packageId').value,
+        items,
+        discount: Number(document.getElementById('discount').value || 0),
+        gstEnabled: document.getElementById('gstEnabled').checked,
+        gstPercent: Number(document.getElementById('gstPercent').value || 0),
+        paymentTerms: document.getElementById('paymentTerms').value,
+        terms: document.getElementById('terms').value,
+        status: submitStatus,
+        revisions: existing ? existing.revisions : [{ version: 'v1.0', date: document.getElementById('qtnDate').value, note: 'Created', total: window.ERPData.calcDocumentTotals({ items, discount: Number(document.getElementById('discount').value || 0), gstEnabled: document.getElementById('gstEnabled').checked, gstPercent: Number(document.getElementById('gstPercent').value || 0) }).grandTotal }]
+      };
+      if (existing) {
+        const i = db.quotations.findIndex(q => q.id === existing.id);
+        db.quotations[i] = rec;
+      } else {
+        db.quotations.unshift(rec);
+      }
+      window.ERPData.saveDB(db);
+      window.ERPApp.toast('Quotation saved');
+      setTimeout(() => { window.location.href = `quotation-preview.html?id=${rec.id}`; }, 500);
+    });
+  </script>
+</body>
+</html>

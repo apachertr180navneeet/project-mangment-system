@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice Details | GSG WebSoft ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+  <link href="../../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body data-base="../.." data-page="invoices" data-title="Invoice Details" data-breadcrumb="Finance / Invoices / Details">
+  <div id="erp-page-content"><div id="invDetWrap"></div></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/modules.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script>
+    window.ERPApp.renderShell();
+    const db = window.ERPData.loadDB();
+    const id = window.ERPApp.getQueryParam('id') || db.invoices[0].id;
+    const inv = db.invoices.find(i => i.id === id);
+    if (inv) {
+      const t = window.ERPData.calcDocumentTotals(inv);
+      document.getElementById('invDetWrap').innerHTML = `
+        <div class="erp-card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div><h5 class="fw-bold mb-0">${inv.id}</h5><div class="small text-muted">${window.ERPModules.clientName(db, inv.clientId)} &bull; ${window.ERPModules.projectName(db, inv.projectId)}</div></div>
+            <div class="d-flex gap-2">${window.ERPApp.statusBadge(inv.paymentStatus)} <a href="invoice-preview.html?id=${inv.id}" class="btn btn-sm btn-primary">Print / PDF</a></div>
+          </div>
+          <p class="small mb-1"><strong>Invoice Date:</strong> ${inv.date} | <strong>Due Date:</strong> ${inv.dueDate}</p>
+          <p class="fs-5 fw-bold text-primary mb-0">Total: ${window.ERPData.formatINR(t.grandTotal)}</p>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>

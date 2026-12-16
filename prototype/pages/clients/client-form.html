@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Form | GSG WebSoft ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+  <link href="../../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body data-base="../.." data-page="clients" data-title="Add / Edit Client" data-breadcrumb="CRM & Sales / Clients / Form">
+  <div id="erp-page-content">
+    <div class="erp-card">
+      <div class="erp-card-header"><h6 class="erp-card-title" id="formTitle">Add Client</h6><a href="clients.html" class="btn btn-sm btn-outline-secondary">Back</a></div>
+      <div class="erp-card-body">
+        <form id="clientForm" class="row g-3 needs-validation" novalidate>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Client Code</label><input type="text" id="code" class="form-control" readonly></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Client Name *</label><input type="text" id="name" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Company Name *</label><input type="text" id="company" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Contact Person *</label><input type="text" id="contactPerson" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Mobile *</label><input type="tel" id="mobile" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">WhatsApp</label><input type="tel" id="whatsapp" class="form-control"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Email *</label><input type="email" id="email" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">GSTIN (Optional)</label><input type="text" id="gstin" class="form-control" placeholder="e.g. 07AAACA1234B1Z5"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Client Type</label><select id="type" class="form-select"><option>Enterprise</option><option>Manufacturing</option><option>Education</option><option>Retail &amp; E-Commerce</option><option>Healthcare</option><option>Logistics</option><option>Real Estate</option><option>NGO / Enterprise</option></select></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Status</label><select id="status" class="form-select"><option>Active</option><option>Inactive</option></select></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Address</label><input type="text" id="address" class="form-control"></div>
+          <div class="col-12"><button type="submit" class="btn btn-primary">Save Client</button> <a href="clients.html" class="btn btn-light border">Cancel</a></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/modules.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script>
+    window.ERPApp.renderShell();
+    const db = window.ERPData.loadDB();
+    const editId = window.ERPApp.getQueryParam('id');
+    const existing = editId ? db.clients.find(c => c.id === editId) : null;
+    if (existing) {
+      document.getElementById('formTitle').textContent = `Edit Client: ${existing.company}`;
+      ['code','name','company','contactPerson','mobile','whatsapp','email','gstin','type','status','address'].forEach(f => {
+        document.getElementById(f).value = existing[f] || '';
+      });
+    } else {
+      document.getElementById('code').value = 'GSG-C' + String(db.clients.length + 1).padStart(2, '0');
+    }
+    document.getElementById('clientForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!this.checkValidity()) { this.classList.add('was-validated'); return; }
+      const rec = {
+        id: existing ? existing.id : window.ERPData.nextId(db.clients, 'CLT-', 3),
+        code: document.getElementById('code').value,
+        name: document.getElementById('name').value.trim(),
+        company: document.getElementById('company').value.trim(),
+        contactPerson: document.getElementById('contactPerson').value.trim(),
+        mobile: document.getElementById('mobile').value.trim(),
+        whatsapp: document.getElementById('whatsapp').value.trim() || ('91' + document.getElementById('mobile').value.trim()),
+        email: document.getElementById('email').value.trim(),
+        gstin: document.getElementById('gstin').value.trim(),
+        type: document.getElementById('type').value,
+        status: document.getElementById('status').value,
+        address: document.getElementById('address').value.trim()
+      };
+      if (existing) {
+        const i = db.clients.findIndex(c => c.id === existing.id);
+        db.clients[i] = rec;
+      } else {
+        db.clients.unshift(rec);
+      }
+      window.ERPData.saveDB(db);
+      window.ERPApp.toast('Client saved');
+      setTimeout(() => { window.location.href = `client-profile.html?id=${rec.id}`; }, 500);
+    });
+  </script>
+</body>
+</html>

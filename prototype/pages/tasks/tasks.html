@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tasks &amp; Kanban | GSG WebSoft ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+  <link href="../../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body data-base="../.." data-page="tasks" data-title="Task &amp; Subtask Management" data-breadcrumb="Project Management / Tasks">
+  <div id="erp-page-content">
+    <div class="erp-card mb-3">
+      <div class="erp-card-header">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <input type="text" id="tskSearch" class="form-control form-control-sm" style="width:200px;" placeholder="Search tasks...">
+          <select id="tskPrj" class="form-select form-select-sm" style="width:200px;"><option value="">All Projects</option></select>
+          <select id="tskPriority" class="form-select form-select-sm" style="width:130px;"><option value="">All Priority</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+        </div>
+        <div class="d-flex gap-2">
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-primary active" id="btnKanban"><i class="bi bi-kanban me-1"></i>Board</button>
+            <button class="btn btn-outline-primary" id="btnList"><i class="bi bi-list-ul me-1"></i>List</button>
+          </div>
+          <a href="task-form.html" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Task</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="kanbanView" class="kanban-board"></div>
+
+    <div id="listView" class="erp-card d-none">
+      <div class="table-responsive"><table class="table table-erp"><thead><tr><th>ID</th><th>Task &amp; Project</th><th>Assignee</th><th>Deadline</th><th>Hours (Est/Act)</th><th>Priority</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody id="tskListBody"></tbody></table></div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/modules.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script>
+    window.ERPApp.renderShell();
+    const db = window.ERPData.loadDB();
+    document.getElementById('tskPrj').innerHTML = '<option value="">All Projects</option>' + db.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+
+    function getFiltered() {
+      const q = document.getElementById('tskSearch').value.trim().toLowerCase();
+      const prj = document.getElementById('tskPrj').value;
+      const pri = document.getElementById('tskPriority').value;
+      return db.tasks.filter(t =>
+        (!q || (t.id + ' ' + t.title).toLowerCase().includes(q)) &&
+        (!prj || t.projectId === prj) &&
+        (!pri || t.priority === pri)
+      );
+    }
+
+    function renderTasks() {
+      const tasks = getFiltered();
+      const cols = ['To Do', 'In Progress', 'Review', 'Done'];
+
+      document.getElementById('kanbanView').innerHTML = cols.map(col => {
+        const items = tasks.filter(t => t.status === col);
+        return `
+          <div class="kanban-col">
+            <div class="kanban-col-header">
+              <span>${col}</span>
+              <span class="badge bg-white text-dark border">${items.length}</span>
+            </div>
+            ${items.map(t => `
+              <div class="kanban-card ${t.delayed && t.status !== 'Done' ? 'delayed' : ''}">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <a href="task-details.html?id=${t.id}" class="small fw-bold">${t.id}</a>
+                  ${window.ERPApp.statusBadge(t.priority)}
+                </div>
+                <div class="fw-semibold small mb-1">${window.ERPApp.escapeHtml(t.title)}</div>
+                <div class="text-muted mb-2" style="font-size:0.72rem;">${window.ERPModules.projectName(db, t.projectId)}</div>
+                <div class="d-flex flex-wrap gap-1 mb-2">
+                  ${t.delayed && t.status !== 'Done' ? '<span class="badge bg-soft-danger" style="font-size:0.68rem;">Delayed</span>' : ''}
+                  ${t.carryForward ? '<span class="badge bg-soft-warning" style="font-size:0.68rem;">Carry-Forward</span>' : ''}
+                </div>
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                  <span class="small text-muted">${(t.assignees || [])[0] ? t.assignees[0].split(' ')[0] : '-'} &bull; ${t.deadline}</span>
+                  <select class="form-select form-select-sm py-0" style="width:auto;font-size:0.72rem;" onchange="moveTask('${t.id}', this.value)">
+                    ${cols.map(c => `<option ${c === t.status ? 'selected' : ''}>${c}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('tskListBody').innerHTML = tasks.map(t => `
+        <tr class="${t.delayed && t.status !== 'Done' ? 'table-danger' : ''}">
+          <td><a href="task-details.html?id=${t.id}" class="fw-semibold">${t.id}</a></td>
+          <td><div class="fw-semibold">${window.ERPApp.escapeHtml(t.title)}</div><div class="small text-muted">${window.ERPModules.projectName(db, t.projectId)}</div></td>
+          <td>${(t.assignees || []).join(', ')}</td>
+          <td>${t.deadline} ${t.delayed ? '<span class="badge bg-danger ms-1">Delayed</span>' : ''}</td>
+          <td>${t.estHours}h / ${t.actualHours}h</td>
+          <td>${window.ERPApp.statusBadge(t.priority)}</td>
+          <td>${window.ERPApp.statusBadge(t.status)}</td>
+          <td class="text-end">
+            <a href="task-details.html?id=${t.id}" class="btn btn-sm btn-light border"><i class="bi bi-eye"></i></a>
+            <a href="task-form.html?id=${t.id}" class="btn btn-sm btn-light border"><i class="bi bi-pencil"></i></a>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.moveTask = function (id, status) {
+      const t = db.tasks.find(x => x.id === id);
+      if (t) {
+        t.status = status;
+        window.ERPData.saveDB(db);
+        window.ERPApp.toast(`Task ${id} moved to ${status}`);
+        renderTasks();
+      }
+    };
+
+    document.getElementById('btnKanban').addEventListener('click', function () {
+      this.classList.add('active');
+      document.getElementById('btnList').classList.remove('active');
+      document.getElementById('kanbanView').classList.remove('d-none');
+      document.getElementById('listView').classList.add('d-none');
+    });
+    document.getElementById('btnList').addEventListener('click', function () {
+      this.classList.add('active');
+      document.getElementById('btnKanban').classList.remove('active');
+      document.getElementById('listView').classList.remove('d-none');
+      document.getElementById('kanbanView').classList.add('d-none');
+    });
+
+    ['tskSearch', 'tskPrj', 'tskPriority'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderTasks);
+      document.getElementById(id).addEventListener('change', renderTasks);
+    });
+    renderTasks();
+  </script>
+</body>
+</html>
