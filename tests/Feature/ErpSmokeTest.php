@@ -116,11 +116,20 @@ class ErpSmokeTest extends TestCase
             'is_active' => 1,
         ])->assertStatus(200)->assertJson(['success' => true]);
 
+        $ind = $this->actingAs($user)->postJson('/masters', [
+            'type' => 'industry',
+            'name' => 'Healthcare & Clinics',
+            'is_active' => 1,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
         $this->actingAs($user)->get('/leads/create')
             ->assertStatus(200)
-            ->assertSee('Enterprise SaaS');
+            ->assertSee('Enterprise SaaS')
+            ->assertSee('Healthcare &amp; Clinics', false);
 
         $this->actingAs($user)->deleteJson("/masters/{$catId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->actingAs($user)->deleteJson('/masters/' . $ind->json('master.id'))
             ->assertStatus(200)->assertJson(['success' => true]);
     }
 }

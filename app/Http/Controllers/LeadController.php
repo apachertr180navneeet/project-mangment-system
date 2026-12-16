@@ -56,8 +56,9 @@ class LeadController extends Controller
         $nextCode = 'LD-' . (1000 + Lead::count() + 1);
         $categories = Master::where('type', 'category')->where('is_active', true)->orderBy('name')->pluck('name');
         $sources = Master::where('type', 'source')->where('is_active', true)->orderBy('name')->pluck('name');
+        $industries = Master::where('type', 'industry')->where('is_active', true)->orderBy('name')->pluck('name');
 
-        return view('leads.form', ['lead' => null, 'nextCode' => $nextCode, 'categories' => $categories, 'sources' => $sources]);
+        return view('leads.form', ['lead' => null, 'nextCode' => $nextCode, 'categories' => $categories, 'sources' => $sources, 'industries' => $industries]);
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse
@@ -65,6 +66,7 @@ class LeadController extends Controller
         $data = $this->validated($request);
         $data['source'] = $data['source'] ?? '';
         $data['category'] = $data['category'] ?? '';
+        $data['budget'] = $data['budget'] ?? 0;
         $data['lead_code'] = $request->input('lead_code') ?: ('LD-' . (1000 + (Lead::max('id') ?? 0) + 1));
         $data['whatsapp'] = ! empty($data['whatsapp']) ? $data['whatsapp'] : ('91' . preg_replace('/\D+/', '', $data['mobile']));
 
@@ -93,8 +95,9 @@ class LeadController extends Controller
     {
         $categories = Master::where('type', 'category')->where('is_active', true)->orderBy('name')->pluck('name');
         $sources = Master::where('type', 'source')->where('is_active', true)->orderBy('name')->pluck('name');
+        $industries = Master::where('type', 'industry')->where('is_active', true)->orderBy('name')->pluck('name');
 
-        return view('leads.form', ['lead' => $lead, 'nextCode' => $lead->lead_code, 'categories' => $categories, 'sources' => $sources]);
+        return view('leads.form', ['lead' => $lead, 'nextCode' => $lead->lead_code, 'categories' => $categories, 'sources' => $sources, 'industries' => $industries]);
     }
 
     public function update(Request $request, Lead $lead): RedirectResponse|JsonResponse
@@ -102,6 +105,7 @@ class LeadController extends Controller
         $data = $this->validated($request);
         $data['source'] = $data['source'] ?? '';
         $data['category'] = $data['category'] ?? '';
+        $data['budget'] = $data['budget'] ?? $lead->budget ?? 0;
         $data['whatsapp'] = ! empty($data['whatsapp']) ? $data['whatsapp'] : ('91' . preg_replace('/\D+/', '', $data['mobile']));
         $lead->update($data);
 
@@ -201,7 +205,8 @@ class LeadController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'source' => ['nullable', 'string', 'max:255'],
             'category' => ['nullable', 'string', 'max:255'],
-            'budget' => ['required', 'numeric', 'min:0'],
+            'industry_type' => ['nullable', 'string', 'max:255'],
+            'budget' => ['nullable', 'numeric', 'min:0'],
             'follow_up_date' => ['nullable', 'date'],
             'status' => ['required', 'string'],
             'description' => ['nullable', 'string'],

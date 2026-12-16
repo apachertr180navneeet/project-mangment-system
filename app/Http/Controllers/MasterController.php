@@ -11,7 +11,9 @@ class MasterController extends Controller
 {
     public function index(Request $request): View|JsonResponse
     {
-        $type = $request->get('type', 'category');
+        $type = in_array($request->get('type'), ['category', 'source', 'industry'], true)
+            ? $request->get('type')
+            : 'category';
         $query = Master::where('type', $type);
 
         if ($q = $request->get('q')) {
@@ -25,6 +27,7 @@ class MasterController extends Controller
         $counts = [
             'categories' => Master::where('type', 'category')->count(),
             'sources' => Master::where('type', 'source')->count(),
+            'industries' => Master::where('type', 'industry')->count(),
             'active' => Master::where('type', $type)->where('is_active', true)->count(),
             'inactive' => Master::where('type', $type)->where('is_active', false)->count(),
         ];
@@ -44,7 +47,7 @@ class MasterController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'type' => ['required', 'in:category,source'],
+            'type' => ['required', 'in:category,source,industry'],
             'name' => ['required', 'string', 'max:255'],
             'is_active' => ['sometimes', 'boolean'],
         ]);

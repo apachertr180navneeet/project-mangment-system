@@ -15,9 +15,13 @@
           <tr>
             <td class="text-muted">{{ $idx + 1 }}</td>
             <td>
+              @php
+                $iconName = $item->type === 'category' ? 'folder-kanban' : ($item->type === 'industry' ? 'building-2' : 'share-2');
+                $iconBg = $item->type === 'category' ? 'bg-soft-primary' : ($item->type === 'industry' ? 'bg-soft-warning' : 'bg-soft-info');
+              @endphp
               <div class="d-flex align-items-center gap-2">
-                <span class="kpi-icon {{ $item->type === 'category' ? 'bg-soft-primary' : 'bg-soft-info' }}" style="width:28px;height:28px;border-radius:7px;">
-                  <i data-lucide="{{ $item->type === 'category' ? 'folder-kanban' : 'share-2' }}" style="width:14px;height:14px;"></i>
+                <span class="kpi-icon {{ $iconBg }}" style="width:28px;height:28px;border-radius:7px;">
+                  <i data-lucide="{{ $iconName }}" style="width:14px;height:14px;"></i>
                 </span>
                 <span class="fw-medium text-dark">{{ $item->name }}</span>
               </div>
@@ -62,10 +66,14 @@
 @else
   <div class="erp-empty-state">
     <div class="erp-empty-icon"><i data-lucide="layers"></i></div>
-    <div class="fw-semibold text-dark mb-1">No {{ $type === 'category' ? 'project categories' : 'lead sources' }} found</div>
+    @php
+      $emptyPlural = $type === 'category' ? 'project categories' : ($type === 'industry' ? 'industry types' : 'lead sources');
+      $emptySingle = $type === 'category' ? 'Category' : ($type === 'industry' ? 'Industry Type' : 'Source');
+    @endphp
+    <div class="fw-semibold text-dark mb-1">No {{ $emptyPlural }} found</div>
     <div class="small text-muted mb-3">Add an item to populate dropdowns in Leads and CRM forms.</div>
     <button type="button" class="btn btn-sm btn-primary" id="emptyAddMasterBtn">
-      <i data-lucide="plus" class="me-1"></i>Add {{ $type === 'category' ? 'Category' : 'Source' }}
+      <i data-lucide="plus" class="me-1"></i>Add {{ $emptySingle }}
     </button>
   </div>
 @endif

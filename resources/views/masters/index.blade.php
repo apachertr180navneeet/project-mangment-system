@@ -3,19 +3,27 @@
 @section('title', 'Masters')
 @section('breadcrumb', 'CRM / Masters')
 
+@php
+  $typeMeta = [
+    'category' => ['single' => 'Project Category', 'short' => 'Category', 'plural' => 'Categories', 'icon' => 'folder-kanban', 'placeholder' => 'e.g. SaaS Web Application'],
+    'source'   => ['single' => 'Lead Source', 'short' => 'Source', 'plural' => 'Sources', 'icon' => 'share-2', 'placeholder' => 'e.g. Google Ads'],
+    'industry' => ['single' => 'Industry Type', 'short' => 'Industry Type', 'plural' => 'Industries', 'icon' => 'building-2', 'placeholder' => 'e.g. Healthcare & Clinics'],
+  ][$type] ?? ['single' => 'Project Category', 'short' => 'Category', 'plural' => 'Categories', 'icon' => 'folder-kanban', 'placeholder' => 'e.g. SaaS Web Application'];
+@endphp
+
 @section('content')
   <!-- Page Header -->
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <div>
       <h4 class="fw-bold mb-0" style="letter-spacing:-0.02em;">Master Data</h4>
-      <div class="small text-muted">Configure dynamic dropdown options for Project Categories and Lead Sources.</div>
+      <div class="small text-muted">Configure dynamic dropdown options for Project Categories, Lead Sources, and Industry Types.</div>
     </div>
     <div class="d-flex gap-2">
       <a href="{{ route('leads.index') }}" class="btn btn-sm btn-outline-secondary">
         <i data-lucide="arrow-left" class="me-1"></i>Leads
       </a>
       <button type="button" class="btn btn-sm btn-primary" id="btnOpenAddMaster">
-        <i data-lucide="plus" class="me-1"></i>Add {{ $type === 'category' ? 'Category' : 'Source' }}
+        <i data-lucide="plus" class="me-1"></i>Add {{ $typeMeta['short'] }}
       </button>
     </div>
   </div>
@@ -41,16 +49,16 @@
     <div class="col-6 col-xl-3">
       <div class="kpi-card">
         <div class="d-flex justify-content-between align-items-start">
-          <div><div class="kpi-label">Active ({{ $type === 'category' ? 'Categories' : 'Sources' }})</div><div class="kpi-value text-success" id="countActive">{{ $counts['active'] }}</div></div>
-          <div class="kpi-icon bg-soft-success"><i data-lucide="check-circle-2"></i></div>
+          <div><div class="kpi-label">Industry Types</div><div class="kpi-value text-warning" id="countIndustries">{{ $counts['industries'] }}</div></div>
+          <div class="kpi-icon bg-soft-warning"><i data-lucide="building-2"></i></div>
         </div>
       </div>
     </div>
     <div class="col-6 col-xl-3">
       <div class="kpi-card">
         <div class="d-flex justify-content-between align-items-start">
-          <div><div class="kpi-label">Inactive ({{ $type === 'category' ? 'Categories' : 'Sources' }})</div><div class="kpi-value text-muted" id="countInactive">{{ $counts['inactive'] }}</div></div>
-          <div class="kpi-icon bg-light text-muted"><i data-lucide="pause-circle"></i></div>
+          <div><div class="kpi-label">Active ({{ $typeMeta['plural'] }})</div><div class="kpi-value text-success" id="countActive">{{ $counts['active'] }}</div></div>
+          <div class="kpi-icon bg-soft-success"><i data-lucide="check-circle-2"></i></div>
         </div>
       </div>
     </div>
@@ -69,11 +77,15 @@
            class="btn {{ $type === 'source' ? 'btn-primary' : 'btn-outline-secondary' }}">
           <i data-lucide="share-2" class="me-1"></i>Lead Sources
         </a>
+        <a href="{{ route('masters.index', ['type' => 'industry']) }}"
+           class="btn {{ $type === 'industry' ? 'btn-primary' : 'btn-outline-secondary' }}">
+          <i data-lucide="building-2" class="me-1"></i>Industry Types
+        </a>
       </div>
 
       <!-- Search & Filter -->
       <div class="d-flex flex-wrap gap-2 align-items-center ms-auto">
-        <input type="text" id="masterFilterQ" class="form-control form-control-sm" style="width:210px;" placeholder="Search {{ $type === 'category' ? 'category' : 'source' }}...">
+        <input type="text" id="masterFilterQ" class="form-control form-control-sm" style="width:210px;" placeholder="Search {{ strtolower($typeMeta['short']) }}...">
         <select id="masterFilterStatus" class="form-select form-select-sm" style="width:130px;">
           <option value="">All Status</option>
           <option value="active">Active</option>
@@ -97,10 +109,10 @@
         <div class="modal-header">
           <div class="d-flex align-items-center gap-2">
             <span class="kpi-icon bg-soft-primary" style="width:34px;height:34px;">
-              <i data-lucide="{{ $type === 'category' ? 'folder-kanban' : 'share-2' }}"></i>
+              <i data-lucide="{{ $typeMeta['icon'] }}"></i>
             </span>
             <div>
-              <h6 class="modal-title fw-semibold mb-0" id="masterModalTitle">Add {{ $type === 'category' ? 'Project Category' : 'Lead Source' }}</h6>
+              <h6 class="modal-title fw-semibold mb-0" id="masterModalTitle">Add {{ $typeMeta['single'] }}</h6>
               <div class="text-muted" style="font-size:0.74rem;">Active items appear immediately in Lead dropdowns.</div>
             </div>
           </div>
@@ -113,9 +125,9 @@
             <input type="hidden" name="type" value="{{ $type }}">
 
             <div class="mb-3">
-              <label class="form-label">{{ $type === 'category' ? 'Category Name' : 'Source Name' }} <span class="text-danger">*</span></label>
+              <label class="form-label">{{ $typeMeta['single'] }} Name <span class="text-danger">*</span></label>
               <input type="text" id="mMasterName" name="name" class="form-control"
-                     placeholder="{{ $type === 'category' ? 'e.g. SaaS Web Application' : 'e.g. Google Ads' }}" required>
+                     placeholder="{{ $typeMeta['placeholder'] }}" required>
             </div>
 
             <div class="form-check form-switch">
@@ -140,7 +152,7 @@
 (function () {
   const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
   const currentType = "{{ $type }}";
-  const labelTitle = currentType === 'category' ? 'Project Category' : 'Lead Source';
+  const labelTitle = "{{ $typeMeta['single'] }}";
   const masterModal = new bootstrap.Modal(document.getElementById('masterModal'));
   let searchTimer = null;
 
@@ -167,8 +179,8 @@
     if (data.counts) {
       document.getElementById('countCategories').textContent = data.counts.categories;
       document.getElementById('countSources').textContent = data.counts.sources;
+      document.getElementById('countIndustries').textContent = data.counts.industries;
       document.getElementById('countActive').textContent = data.counts.active;
-      document.getElementById('countInactive').textContent = data.counts.inactive;
     }
     if (window.lucide) lucide.createIcons();
     loader.classList.add('d-none');
