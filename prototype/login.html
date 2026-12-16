@@ -79,7 +79,7 @@
           <label class="form-label small fw-semibold">Email Address</label>
           <div class="input-group">
             <span class="input-group-text bg-light"><i class="bi bi-envelope text-muted"></i></span>
-            <input type="email" id="ownerEmail" class="form-control" value="raghav@gsgwebsoft.in" required>
+            <input type="email" id="ownerEmail" class="form-control" value="navneet@gsgwebsoft.com" required>
           </div>
         </div>
         <div class="mb-4">
@@ -106,7 +106,7 @@
       e.preventDefault();
       const db = window.ERPData.loadDB();
       db.meta.currentRole = 'Super Admin';
-      db.meta.currentUser = 'Raghavendra Sharma';
+      db.meta.currentUser = 'Navneet';
       window.ERPData.saveDB(db);
       localStorage.setItem('gsg_logged_in', 'owner');
       window.location.href = 'index.html';

@@ -19,7 +19,7 @@
       currency: 'INR',
       defaultGst: 18,
       currentRole: 'Super Admin',
-      currentUser: 'Raghavendra Sharma',
+      currentUser: 'Navneet',
       currentClientId: 'CLT-001'
     },
 
@@ -43,7 +43,7 @@
     ],
 
     employees: [
-      { id: 'EMP-001', name: 'Raghavendra Sharma', email: 'raghav@gsgwebsoft.in', mobile: '9811045210', designation: 'Managing Director', department: 'Management', joiningDate: '2020-04-01', workingHours: '09:30 - 18:30', status: 'Active', role: 'Super Admin' },
+      { id: 'EMP-001', name: 'Navneet', email: 'navneet@gsgwebsoft.com', mobile: '9811045210', designation: 'Founder & Managing Director', department: 'Management', joiningDate: '2020-04-01', workingHours: '09:30 - 18:30', status: 'Active', role: 'Super Admin' },
       { id: 'EMP-002', name: 'Priya Malhotra', email: 'priya@gsgwebsoft.in', mobile: '9871234560', designation: 'Sales Manager', department: 'Sales & Business Development', joiningDate: '2021-06-15', workingHours: '09:30 - 18:30', status: 'Active', role: 'Sales Manager' },
       { id: 'EMP-003', name: 'Vikramaditya Nair', email: 'vikram@gsgwebsoft.in', mobile: '9820112233', designation: 'Senior Project Manager', department: 'Web & Frontend Engineering', joiningDate: '2021-02-10', workingHours: '10:00 - 19:00', status: 'Active', role: 'Project Manager' },
       { id: 'EMP-004', name: 'Ananya Deshmukh', email: 'ananya@gsgwebsoft.in', mobile: '9765432109', designation: 'Lead Backend Architect', department: 'Backend & ERP Systems', joiningDate: '2021-09-01', workingHours: '10:00 - 19:00', status: 'Active', role: 'Developer' },

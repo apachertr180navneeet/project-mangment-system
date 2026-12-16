@@ -212,12 +212,25 @@
 
             <div class="erp-topbar-search">
               <i class="bi bi-search"></i>
-              <input type="text" class="form-control form-control-sm" id="erpGlobalSearch" placeholder="Search leads, clients, projects..." autocomplete="off">
+              <input type="text" class="form-control form-control-sm" id="erpGlobalSearch" placeholder="Search leads, clients, projects... (Ctrl+K)" autocomplete="off">
               <div class="erp-search-results" id="erpGlobalSearchResults"></div>
             </div>
 
             <div class="erp-topbar-right">
-              <div class="d-none d-md-flex align-items-center gap-2">
+              <div class="dropdown d-none d-md-block">
+                <button class="btn btn-sm btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="bi bi-plus-lg me-1"></i>Quick Add
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><a class="dropdown-item" href="${resolveUrl('pages/crm/lead-form.html')}"><i class="bi bi-person-plus me-2 text-primary"></i>New Lead</a></li>
+                  <li><a class="dropdown-item" href="${resolveUrl('pages/clients/client-form.html')}"><i class="bi bi-building-add me-2 text-info"></i>New Client</a></li>
+                  <li><a class="dropdown-item" href="${resolveUrl('pages/quotations/quotation-form.html')}"><i class="bi bi-file-earmark-plus me-2 text-primary"></i>New Quotation</a></li>
+                  <li><a class="dropdown-item" href="${resolveUrl('pages/projects/project-form.html')}"><i class="bi bi-kanban me-2 text-success"></i>New Project</a></li>
+                  <li><a class="dropdown-item" href="${resolveUrl('pages/finance/payment-form.html')}"><i class="bi bi-currency-rupee me-2 text-success"></i>Record Payment</a></li>
+                  <li><a class="dropdown-item" href="${resolveUrl('pages/invoices/invoice-form.html')}"><i class="bi bi-receipt me-2 text-warning"></i>Create Invoice</a></li>
+                </ul>
+              </div>
+              <div class="d-none d-lg-flex align-items-center gap-2">
                 <span class="erp-role-badge"><i class="bi bi-shield-check me-1"></i>${escapeHtml(db.meta.currentRole)}</span>
               </div>
 
@@ -398,6 +411,13 @@
       document.addEventListener('click', (e) => {
         if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
           resultsBox.classList.remove('show');
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          searchInput.focus();
         }
       });
     }
