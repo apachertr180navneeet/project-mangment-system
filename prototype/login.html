@@ -13,51 +13,89 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background-color: #F1F5F9;
-      padding: 1rem;
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #1E3A8A 100%);
+      padding: 1.25rem;
     }
-    .login-card {
+    .login-shell {
       width: 100%;
-      max-width: 420px;
+      max-width: 880px;
       background: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
       overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
     }
-    .login-header {
-      background: #1E293B;
+    .login-aside {
+      background: linear-gradient(160deg, #1E293B 0%, #1E3A8A 60%, #2563EB 100%);
       color: #FFFFFF;
-      padding: 1.5rem;
-      text-align: center;
+      padding: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .login-form-pane {
+      padding: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    @media (max-width: 767.98px) {
+      .login-shell { grid-template-columns: 1fr; }
+      .login-aside { padding: 1.75rem; }
+      .login-form-pane { padding: 1.75rem; }
     }
   </style>
 </head>
 <body>
-  <div class="login-card">
-    <div class="login-header">
-      <div class="erp-brand-logo mx-auto mb-2" style="width:44px;height:44px;font-size:1.2rem;">G</div>
-      <h5 class="fw-bold mb-1">GSG WebSoft Solutions</h5>
-      <div class="small" style="color:#94A3B8;">CRM &amp; Project Management ERP</div>
+  <div class="login-shell">
+    <div class="login-aside">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-4">
+          <div class="erp-brand-logo" style="width:42px;height:42px;font-size:1.15rem;">G</div>
+          <div>
+            <div class="fw-bold fs-5 lh-1">GSG WebSoft</div>
+            <div class="small text-white-50">CRM &amp; Project ERP</div>
+          </div>
+        </div>
+        <h4 class="fw-bold mb-2">Manage Clients, Projects &amp; Payments Effortlessly.</h4>
+        <p class="small text-white-50 mb-4">Built for solo founders &amp; IT agencies to track leads, send GST quotations, deliver milestones, and collect INR payments faster.</p>
+        <div class="d-flex flex-column gap-2 small">
+          <div><i class="bi bi-check-circle-fill text-info me-2"></i>Lead Pipeline &amp; Follow-up Calendar</div>
+          <div><i class="bi bi-check-circle-fill text-info me-2"></i>GST Quotations, Invoices &amp; PDF Print</div>
+          <div><i class="bi bi-check-circle-fill text-info me-2"></i>Project Modules, Kanban Tasks &amp; Timer</div>
+          <div><i class="bi bi-check-circle-fill text-info me-2"></i>One-Click WhatsApp Client Updates</div>
+        </div>
+      </div>
+      <div class="small text-white-50 pt-4">&copy; 2026 GSG WebSoft Solutions</div>
     </div>
 
-    <div class="p-4">
+    <div class="login-form-pane">
+      <h5 class="fw-bold mb-1">Sign In</h5>
+      <p class="small text-muted mb-4">Enter your workspace with pre-filled demo credentials.</p>
+
       <form id="ownerLoginForm">
         <div class="mb-3">
           <label class="form-label small fw-semibold">Email Address</label>
-          <input type="email" id="ownerEmail" class="form-control" value="raghav@gsgwebsoft.in" required>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="bi bi-envelope text-muted"></i></span>
+            <input type="email" id="ownerEmail" class="form-control" value="raghav@gsgwebsoft.in" required>
+          </div>
         </div>
-        <div class="mb-3">
+        <div class="mb-4">
           <label class="form-label small fw-semibold">Password</label>
-          <input type="password" id="ownerPass" class="form-control" value="demo1234" required>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="bi bi-lock text-muted"></i></span>
+            <input type="password" id="ownerPass" class="form-control" value="demo1234" required>
+          </div>
         </div>
-        <button type="submit" class="btn btn-primary w-100 fw-semibold">
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
           <i class="bi bi-box-arrow-in-right me-1"></i>Sign In to Dashboard
         </button>
       </form>
 
-      <div class="text-center mt-3 pt-3 border-top small text-muted">
-        Demo Prototype &bull; Pre-filled credentials ready to sign in
+      <div class="text-center mt-4 pt-3 border-top small text-muted">
+        LocalStorage Demo Mode &bull; Instant Access
       </div>
     </div>
   </div>
