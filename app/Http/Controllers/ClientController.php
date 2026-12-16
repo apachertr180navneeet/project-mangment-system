@@ -10,21 +10,36 @@ use Illuminate\View\View;
 
 class ClientController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
-        $query = Client::query();
+        $query = Client::withCount('projects');
         if ($q = $request->get('q')) {
             $query->where(fn ($w) => $w->where('code', 'like', "%{$q}%")
                 ->orWhere('company', 'like', "%{$q}%")
                 ->orWhere('name', 'like', "%{$q}%")
+                ->orWhere('mobile', 'like', "%{$q}%")
                 ->orWhere('gstin', 'like', "%{$q}%"));
         }
         if ($status = $request->get('status')) {
             $query->where('status', $status);
         }
         $clients = $query->latest()->paginate(10)->withQueryString();
+        $stats = [
+            'total' => Client::count(),
+            'active' => Client::where('status', 'Active')->count(),
+            'inactive' => Client::where('status', 'Inactive')->count(),
+            'gst' => Client::whereNotNull('gstin')->where('gstin', '!=', '')->count(),
+        ];
 
-        return view('clients.index', compact('clients'));
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'tableHtml' => view('clients.partials.table', compact('clients'))->render(),
+                'stats' => $stats,
+                'total' => $clients->total(),
+            ]);
+        }
+
+        return view('clients.index', compact('clients', 'stats'));
     }
 
     public function create(): View
@@ -75,9 +90,29 @@ class ClientController extends Controller
         return redirect()->route('clients.show', $client)->with('success', 'Client updated successfully.');
     }
 
-    public function destroy(Client $client): RedirectResponse
+    public function updateStatus(Request $request, Client $client): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'in:Active,Inactive'],
+        ]);
+        $client->update(['status' => $validated['status']]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "{$client->company} marked as {$client->status}.",
+        ]);
+    }
+
+    public function destroy(Request $request, Client $client): RedirectResponse|JsonResponse
     {
         $client->delete();
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Client deleted successfully.',
+            ]);
+        }
 
         return redirect()->route('clients.index')->with('success', 'Client deleted.');
     }

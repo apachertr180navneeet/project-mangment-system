@@ -60,12 +60,22 @@ class ErpSmokeTest extends TestCase
 
         $this->actingAs($user)->get('/leads/create')->assertStatus(200)->assertSee('Add New Lead');
 
-        $this->actingAs($user)->postJson('/clients', [
+        $clientRes = $this->actingAs($user)->postJson('/clients', [
             'name' => 'Quick Client',
             'company' => 'Quick Co',
             'mobile' => '9811223344',
             'type' => 'Enterprise',
         ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $clientId = $clientRes->json('client.id');
+        $this->actingAs($user)->patchJson("/clients/{$clientId}/status", ['status' => 'Inactive'])
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->actingAs($user)->getJson('/clients')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'stats', 'total']);
+        $this->actingAs($user)->deleteJson("/clients/{$clientId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('clients', ['id' => $clientId]);
 
         $create = $this->actingAs($user)->postJson('/leads', [
             'lead_date' => '2026-12-16',

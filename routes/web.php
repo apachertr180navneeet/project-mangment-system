@@ -38,6 +38,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('leads/followup-logs/{followup}', [LeadController::class, 'destroyFollowupLog'])->name('leads.followupLog.destroy');
     Route::resource('leads', LeadController::class);
 
+    Route::patch('clients/{client}/status', [ClientController::class, 'updateStatus'])->name('clients.status');
     Route::resource('clients', ClientController::class);
     Route::resource('packages', PackageController::class)->only(['index', 'store', 'destroy']);
     Route::resource('masters', MasterController::class)->only(['index', 'store', 'update', 'destroy']);
