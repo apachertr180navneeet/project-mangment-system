@@ -3,20 +3,26 @@
 @section('title', 'Masters')
 @section('breadcrumb', 'CRM / Masters')
 
-@php
-  $typeMeta = [
-    'category' => ['single' => 'Project Category', 'short' => 'Category', 'plural' => 'Categories', 'icon' => 'folder-kanban', 'placeholder' => 'e.g. SaaS Web Application'],
-    'source'   => ['single' => 'Lead Source', 'short' => 'Source', 'plural' => 'Sources', 'icon' => 'share-2', 'placeholder' => 'e.g. Google Ads'],
-    'industry' => ['single' => 'Industry Type', 'short' => 'Industry Type', 'plural' => 'Industries', 'icon' => 'building-2', 'placeholder' => 'e.g. Healthcare & Clinics'],
-  ][$type] ?? ['single' => 'Project Category', 'short' => 'Category', 'plural' => 'Categories', 'icon' => 'folder-kanban', 'placeholder' => 'e.g. SaaS Web Application'];
-@endphp
-
 @section('content')
+  @php
+    $typeMeta = [
+      'category' => ['single' => 'Project Category', 'short' => 'Category', 'plural' => 'Project Categories', 'desc' => 'Service & product categories used in Leads.', 'icon' => 'folder-kanban', 'bg' => 'bg-soft-primary', 'placeholder' => 'e.g. SaaS Web Application'],
+      'source'   => ['single' => 'Lead Source', 'short' => 'Source', 'plural' => 'Lead Sources', 'desc' => 'Acquisition channels where inquiries originate.', 'icon' => 'share-2', 'bg' => 'bg-soft-info', 'placeholder' => 'e.g. Google Ads'],
+      'industry' => ['single' => 'Industry Type', 'short' => 'Industry Type', 'plural' => 'Industry Types', 'desc' => 'Client business verticals for Leads & Quotations.', 'icon' => 'building-2', 'bg' => 'bg-soft-warning', 'placeholder' => 'e.g. Healthcare & Clinics'],
+    ][$type] ?? ['single' => 'Project Category', 'short' => 'Category', 'plural' => 'Project Categories', 'desc' => 'Service & product categories used in Leads.', 'icon' => 'folder-kanban', 'bg' => 'bg-soft-primary', 'placeholder' => 'e.g. SaaS Web Application'];
+
+    $navItems = [
+      'category' => ['label' => 'Project Categories', 'icon' => 'folder-kanban', 'countId' => 'countCategories', 'count' => $counts['categories']],
+      'source'   => ['label' => 'Lead Sources', 'icon' => 'share-2', 'countId' => 'countSources', 'count' => $counts['sources']],
+      'industry' => ['label' => 'Industry Types', 'icon' => 'building-2', 'countId' => 'countIndustries', 'count' => $counts['industries']],
+    ];
+  @endphp
+
   <!-- Page Header -->
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <div>
       <h4 class="fw-bold mb-0" style="letter-spacing:-0.02em;">Master Data</h4>
-      <div class="small text-muted">Configure dynamic dropdown options for Project Categories, Lead Sources, and Industry Types.</div>
+      <div class="small text-muted">Configure reusable dropdown options across Leads, Quotations, and CRM.</div>
     </div>
     <div class="d-flex gap-2">
       <a href="{{ route('leads.index') }}" class="btn btn-sm btn-outline-secondary">
@@ -28,77 +34,88 @@
     </div>
   </div>
 
-  <!-- Live KPI Strip -->
-  <div class="row g-3 mb-3">
-    <div class="col-6 col-xl-3">
-      <div class="kpi-card">
-        <div class="d-flex justify-content-between align-items-start">
-          <div><div class="kpi-label">Project Categories</div><div class="kpi-value" id="countCategories">{{ $counts['categories'] }}</div></div>
-          <div class="kpi-icon bg-soft-primary"><i data-lucide="folder-kanban"></i></div>
+  <!-- Split Master Workspace -->
+  <div class="row g-3 align-items-start">
+    <!-- Left Master Directory -->
+    <div class="col-lg-3">
+      <div class="erp-card overflow-hidden mb-3">
+        <div class="erp-card-header-soft">
+          <h6 class="erp-card-title mb-0">Master Directory</h6>
         </div>
-      </div>
-    </div>
-    <div class="col-6 col-xl-3">
-      <div class="kpi-card">
-        <div class="d-flex justify-content-between align-items-start">
-          <div><div class="kpi-label">Lead Sources</div><div class="kpi-value text-info" id="countSources">{{ $counts['sources'] }}</div></div>
-          <div class="kpi-icon bg-soft-info"><i data-lucide="share-2"></i></div>
+        <div class="p-2 d-flex flex-column gap-1">
+          @foreach($navItems as $key => $nav)
+            @php $isActive = $type === $key; @endphp
+            <a href="{{ route('masters.index', ['type' => $key]) }}"
+               class="d-flex align-items-center justify-content-between px-3 py-2 rounded-2 text-decoration-none {{ $isActive ? 'fw-semibold text-primary' : 'text-dark' }}"
+               style="{{ $isActive ? 'background:#EFF6FF;border:1px solid #BFDBFE;' : 'border:1px solid transparent;' }}">
+              <span class="d-flex align-items-center gap-2 small">
+                <i data-lucide="{{ $nav['icon'] }}" style="width:15px;height:15px;"></i>
+                <span>{{ $nav['label'] }}</span>
+              </span>
+              <span class="badge {{ $isActive ? 'bg-primary text-white' : 'bg-light text-muted border' }}" id="{{ $nav['countId'] }}">
+                {{ $nav['count'] }}
+              </span>
+            </a>
+          @endforeach
         </div>
-      </div>
-    </div>
-    <div class="col-6 col-xl-3">
-      <div class="kpi-card">
-        <div class="d-flex justify-content-between align-items-start">
-          <div><div class="kpi-label">Industry Types</div><div class="kpi-value text-warning" id="countIndustries">{{ $counts['industries'] }}</div></div>
-          <div class="kpi-icon bg-soft-warning"><i data-lucide="building-2"></i></div>
-        </div>
-      </div>
-    </div>
-    <div class="col-6 col-xl-3">
-      <div class="kpi-card">
-        <div class="d-flex justify-content-between align-items-start">
-          <div><div class="kpi-label">Active ({{ $typeMeta['plural'] }})</div><div class="kpi-value text-success" id="countActive">{{ $counts['active'] }}</div></div>
-          <div class="kpi-icon bg-soft-success"><i data-lucide="check-circle-2"></i></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Main Table Card -->
-  <div class="erp-card">
-    <div class="erp-card-header flex-wrap gap-2">
-      <!-- Segmented Master Tabs -->
-      <div class="btn-group btn-group-sm" role="group">
-        <a href="{{ route('masters.index', ['type' => 'category']) }}"
-           class="btn {{ $type === 'category' ? 'btn-primary' : 'btn-outline-secondary' }}">
-          <i data-lucide="folder-kanban" class="me-1"></i>Project Categories
-        </a>
-        <a href="{{ route('masters.index', ['type' => 'source']) }}"
-           class="btn {{ $type === 'source' ? 'btn-primary' : 'btn-outline-secondary' }}">
-          <i data-lucide="share-2" class="me-1"></i>Lead Sources
-        </a>
-        <a href="{{ route('masters.index', ['type' => 'industry']) }}"
-           class="btn {{ $type === 'industry' ? 'btn-primary' : 'btn-outline-secondary' }}">
-          <i data-lucide="building-2" class="me-1"></i>Industry Types
-        </a>
       </div>
 
-      <!-- Search & Filter -->
-      <div class="d-flex flex-wrap gap-2 align-items-center ms-auto">
-        <input type="text" id="masterFilterQ" class="form-control form-control-sm" style="width:210px;" placeholder="Search {{ strtolower($typeMeta['short']) }}...">
-        <select id="masterFilterStatus" class="form-select form-select-sm" style="width:130px;">
-          <option value="">All Status</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-        </select>
-        <div id="masterLoader" class="small text-primary d-none">
-          <span class="spinner-border spinner-border-sm me-1"></span>Updating...
+      <!-- Selected Master Stats -->
+      <div class="erp-card overflow-hidden">
+        <div class="erp-card-body">
+          <div class="small fw-semibold text-muted text-uppercase mb-2" style="font-size:0.68rem;letter-spacing:0.05em;">
+            {{ $typeMeta['plural'] }} Status
+          </div>
+          <div class="row g-2 text-center">
+            <div class="col-6">
+              <div class="p-2 rounded-2 bg-light border">
+                <div class="text-muted" style="font-size:0.7rem;">Active</div>
+                <div class="fw-bold text-success fs-5" id="countActive">{{ $counts['active'] }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-2 rounded-2 bg-light border">
+                <div class="text-muted" style="font-size:0.7rem;">Inactive</div>
+                <div class="fw-bold text-muted fs-5" id="countInactive">{{ $counts['inactive'] }}</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
-    <div id="masterTableWrap">
-      @include('masters.partials.table', ['items' => $items, 'type' => $type])
+    <!-- Right Active Master Table -->
+    <div class="col-lg-9">
+      <div class="erp-card overflow-hidden">
+        <div class="erp-card-header-soft d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="kpi-icon {{ $typeMeta['bg'] }}" style="width:30px;height:30px;border-radius:8px;">
+              <i data-lucide="{{ $typeMeta['icon'] }}" style="width:15px;height:15px;"></i>
+            </span>
+            <div>
+              <h6 class="erp-card-title mb-0">{{ $typeMeta['plural'] }}</h6>
+              <div class="text-muted" style="font-size:0.73rem;">{{ $typeMeta['desc'] }}</div>
+            </div>
+          </div>
+
+          <!-- Search & Filter -->
+          <div class="d-flex flex-wrap gap-2 align-items-center ms-auto">
+            <input type="text" id="masterFilterQ" class="form-control form-control-sm" style="width:200px;" placeholder="Search {{ strtolower($typeMeta['short']) }}...">
+            <select id="masterFilterStatus" class="form-select form-select-sm" style="width:125px;">
+              <option value="">All Status</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+            <div id="masterLoader" class="small text-primary d-none">
+              <span class="spinner-border spinner-border-sm me-1"></span>Updating...
+            </div>
+          </div>
+        </div>
+
+        <div id="masterTableWrap">
+          @include('masters.partials.table', ['items' => $items, 'type' => $type])
+        </div>
+      </div>
     </div>
   </div>
 
@@ -108,12 +125,12 @@
       <div class="modal-content">
         <div class="modal-header">
           <div class="d-flex align-items-center gap-2">
-            <span class="kpi-icon bg-soft-primary" style="width:34px;height:34px;">
+            <span class="kpi-icon {{ $typeMeta['bg'] }}" style="width:34px;height:34px;">
               <i data-lucide="{{ $typeMeta['icon'] }}"></i>
             </span>
             <div>
               <h6 class="modal-title fw-semibold mb-0" id="masterModalTitle">Add {{ $typeMeta['single'] }}</h6>
-              <div class="text-muted" style="font-size:0.74rem;">Active items appear immediately in Lead dropdowns.</div>
+              <div class="text-muted" style="font-size:0.74rem;">Active items appear immediately in CRM dropdowns.</div>
             </div>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -181,6 +198,7 @@
       document.getElementById('countSources').textContent = data.counts.sources;
       document.getElementById('countIndustries').textContent = data.counts.industries;
       document.getElementById('countActive').textContent = data.counts.active;
+      document.getElementById('countInactive').textContent = data.counts.inactive;
     }
     if (window.lucide) lucide.createIcons();
     loader.classList.add('d-none');
