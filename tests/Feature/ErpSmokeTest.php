@@ -45,6 +45,7 @@ class ErpSmokeTest extends TestCase
             '/reports/business',
             '/reports/projects',
             '/reports/financial',
+            '/settings',
         ];
 
         foreach ($routes as $url) {
@@ -222,6 +223,17 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($user)->getJson('/quotations')
             ->assertStatus(200)
             ->assertJsonStructure(['tableHtml', 'stats', 'total']);
+
+        $this->actingAs($user)->postJson('/settings', [
+            'company_name' => 'GSG WebSoft Solutions',
+            'address' => 'Ahmedabad, Gujarat',
+            'gstin' => '24AABCG4521K1Z8',
+            'email' => 'navneet@gsgwebsoft.com',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->get("/quotations/{$qtnId}/preview")
+            ->assertStatus(200)
+            ->assertSee('Ahmedabad, Gujarat');
 
         $this->actingAs($user)->deleteJson("/quotations/{$qtnId}")
             ->assertStatus(200)->assertJson(['success' => true]);

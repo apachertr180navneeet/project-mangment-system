@@ -79,5 +79,10 @@
     <a href="{{ route('reports.financial') }}" class="erp-nav-link {{ request()->routeIs('reports.financial') ? 'active' : '' }}" title="Financial Reports">
       <span class="erp-nav-link-inner"><i data-lucide="pie-chart"></i><span>Financial Reports</span></span>
     </a>
+
+    <div class="erp-nav-section">Configuration</div>
+    <a href="{{ route('settings.index') }}" class="erp-nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}" title="Company Settings">
+      <span class="erp-nav-link-inner"><i data-lucide="settings"></i><span>Company Settings</span></span>
+    </a>
   </nav>
 </aside>

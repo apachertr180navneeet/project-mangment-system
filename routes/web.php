@@ -15,6 +15,7 @@ use App\Http\Controllers\ProjectModuleController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WhatsAppController;
 use Illuminate\Support\Facades\Route;
@@ -87,4 +88,8 @@ Route::middleware('auth')->group(function () {
     Route::get('reports/business', [ReportController::class, 'business'])->name('reports.business');
     Route::get('reports/projects', [ReportController::class, 'projects'])->name('reports.projects');
     Route::get('reports/financial', [ReportController::class, 'financial'])->name('reports.financial');
+
+    // Company Settings
+    Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
+    Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
 });

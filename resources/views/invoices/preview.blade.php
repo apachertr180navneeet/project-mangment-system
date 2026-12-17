@@ -4,14 +4,14 @@
 @section('breadcrumb', 'Finance / Invoices / ' . $invoice->invoice_number)
 
 @section('content')
-  @php use App\Support\ErpHelper; $t = $invoice->calculateTotals(); $cl = $invoice->client; @endphp
+  @php use App\Models\CompanySetting; use App\Support\ErpHelper; $company = CompanySetting::current(); $t = $invoice->calculateTotals(); $cl = $invoice->client; @endphp
   <div class="d-flex justify-content-between mb-3 no-print">
     <a href="{{ route('invoices.index') }}" class="btn btn-sm btn-outline-secondary">Back</a>
     <button onclick="window.print()" class="btn btn-sm btn-primary"><i class="bi bi-printer me-1"></i>Print / Download PDF</button>
   </div>
   <div class="print-sheet">
     <div class="d-flex justify-content-between border-bottom pb-3 mb-4">
-      <div><h4 class="fw-bold text-primary mb-1">GSG WebSoft Solutions</h4><div class="small text-muted">Plot 42, Sector 62, Noida, Uttar Pradesh - 201309</div><div class="small text-muted">GSTIN: 07AABCG4521K1Z8</div></div>
+      <div><h4 class="fw-bold text-primary mb-1">{{ $company->company_name }}</h4>@if($company->address)<div class="small text-muted">{{ $company->address }}</div>@endif @if($company->gstin)<div class="small text-muted">GSTIN: {{ $company->gstin }}</div>@endif</div>
       <div class="text-end"><h4 class="fw-bold mb-1">TAX INVOICE</h4><div class="small fw-bold">{{ $invoice->invoice_number }}</div><div class="small text-muted">Date: {{ $invoice->invoice_date }} | Due: {{ $invoice->due_date }}</div></div>
     </div>
     <div class="mb-4"><div class="small text-muted fw-bold">BILL TO</div><div class="fw-bold">{{ $cl?->company }}</div><div class="small">{{ $cl?->address }}</div>@if($cl?->gstin)<div class="small">GSTIN: {{ $cl->gstin }}</div>@endif</div>
