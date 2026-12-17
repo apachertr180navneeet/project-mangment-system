@@ -181,7 +181,7 @@ $(function () {
     renderItems();
   });
 
-  document.getElementById('packageSelect').addEventListener('change', (e) => {
+  document.getElementById('packageSelect')?.addEventListener('change', (e) => {
     const opt = e.target.selectedOptions[0];
     if (opt && opt.value) {
       document.getElementById('projectName').value = opt.dataset.name;

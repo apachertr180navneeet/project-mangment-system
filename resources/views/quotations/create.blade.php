@@ -75,15 +75,15 @@
                 <label class="form-label">Project Name <span class="text-danger">*</span></label>
                 <input type="text" name="project_name" id="projectName" class="form-control" placeholder="e.g. Custom CRM & ERP Portal" value="{{ old('project_name', $selectedPackage?->name) }}" required>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <label class="form-label">Quotation Date <span class="text-danger">*</span></label>
                 <input type="date" name="quotation_date" class="form-control" value="{{ old('quotation_date', now()->toDateString()) }}" required>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <label class="form-label">Expiry Date <span class="text-danger">*</span></label>
                 <input type="date" name="expiry_date" class="form-control" value="{{ old('expiry_date', now()->addDays(30)->toDateString()) }}" required>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <label class="form-label">Pricing Type</label>
                 <select name="pricing_type" class="form-select">
                   <option {{ old('pricing_type') === 'Fixed Package Pricing' ? 'selected' : '' }}>Fixed Package Pricing</option>
@@ -99,17 +99,6 @@
                   <option value="">-- Select Industry --</option>
                   @foreach($industries as $ind)
                     <option value="{{ $ind }}" {{ old('industry_type') === $ind ? 'selected' : '' }}>{{ $ind }}</option>
-                  @endforeach
-                </select>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Load Fixed Package <span class="text-muted fw-normal">(Optional)</span></label>
-                <select name="package_id" id="packageSelect" class="form-select">
-                  <option value="">-- Custom Line Items (No Package) --</option>
-                  @foreach($packages as $p)
-                    <option value="{{ $p->id }}" data-name="{{ $p->name }}" data-price="{{ $p->price }}" {{ $selectedPackage?->id == $p->id ? 'selected' : '' }}>
-                      {{ $p->name }} (₹{{ number_format($p->price) }})
-                    </option>
                   @endforeach
                 </select>
               </div>
