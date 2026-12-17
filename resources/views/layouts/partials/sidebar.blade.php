@@ -14,7 +14,7 @@
     </a>
 
     <!-- CRM & Sales Expandable Group -->
-    @php $crmOpen = request()->routeIs('leads.*', 'clients.*', 'quotations.*', 'packages.*', 'masters.*'); @endphp
+    @php $crmOpen = request()->routeIs('leads.*', 'clients.*', 'quotations.*', 'masters.*'); @endphp
     <div class="erp-nav-section">CRM &amp; Sales</div>
     <a class="erp-nav-link {{ $crmOpen ? 'active' : '' }}" data-bs-toggle="collapse" href="#menuCrm" role="button" aria-expanded="{{ $crmOpen ? 'true' : 'false' }}">
       <span class="erp-nav-link-inner"><i data-lucide="briefcase"></i><span>CRM &amp; Pipeline</span></span>
@@ -25,7 +25,6 @@
       <a href="{{ route('leads.followups') }}" class="erp-nav-link {{ request()->routeIs('leads.followups') ? 'active' : '' }}"><span>Follow-ups</span></a>
       <a href="{{ route('clients.index') }}" class="erp-nav-link {{ request()->routeIs('clients.*') ? 'active' : '' }}"><span>Clients</span></a>
       <a href="{{ route('quotations.index') }}" class="erp-nav-link {{ request()->routeIs('quotations.*') ? 'active' : '' }}"><span>Quotations</span></a>
-      <a href="{{ route('packages.index') }}" class="erp-nav-link {{ request()->routeIs('packages.*') ? 'active' : '' }}"><span>Packages</span></a>
       <a href="{{ route('masters.index') }}" class="erp-nav-link {{ request()->routeIs('masters.*') ? 'active' : '' }}"><span>Masters</span></a>
     </div>
 

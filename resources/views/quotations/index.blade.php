@@ -13,9 +13,6 @@
       <div class="small text-muted">Create fixed-package or custom module proposals with optional GST and live status tracking.</div>
     </div>
     <div class="d-flex gap-2">
-      <a href="{{ route('packages.index') }}" class="btn btn-sm btn-outline-secondary">
-        <i data-lucide="package" class="me-1"></i>Packages
-      </a>
       <a href="{{ route('quotations.create') }}" class="btn btn-sm btn-primary">
         <i data-lucide="plus" class="me-1"></i>Create Quotation
       </a>

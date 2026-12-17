@@ -27,7 +27,6 @@ class ErpSmokeTest extends TestCase
             '/leads',
             '/leads/followups',
             '/clients',
-            '/packages',
             '/masters',
             '/quotations',
             '/projects',

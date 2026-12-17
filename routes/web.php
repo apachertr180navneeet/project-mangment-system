@@ -8,7 +8,6 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\MilestoneController;
-use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectModuleController;
@@ -41,7 +40,6 @@ Route::middleware('auth')->group(function () {
 
     Route::patch('clients/{client}/status', [ClientController::class, 'updateStatus'])->name('clients.status');
     Route::resource('clients', ClientController::class);
-    Route::resource('packages', PackageController::class)->only(['index', 'store', 'destroy']);
     Route::resource('masters', MasterController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::get('quotations/{quotation}/preview', [QuotationController::class, 'preview'])->name('quotations.preview');
