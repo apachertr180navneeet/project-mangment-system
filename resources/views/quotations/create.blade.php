@@ -90,7 +90,19 @@
                   <option {{ old('pricing_type') === 'Custom Module Pricing' ? 'selected' : '' }}>Custom Module Pricing</option>
                 </select>
               </div>
-              <div class="col-12">
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center">
+                  <label class="form-label mb-1">Industry Type</label>
+                  <button type="button" class="btn btn-link p-0 small text-primary text-decoration-none btn-manage-industry" style="font-size:0.74rem;">+ Manage</button>
+                </div>
+                <select name="industry_type" id="qtnIndustrySelect" class="form-select">
+                  <option value="">-- Select Industry --</option>
+                  @foreach($industries as $ind)
+                    <option value="{{ $ind }}" {{ old('industry_type') === $ind ? 'selected' : '' }}>{{ $ind }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="col-md-6">
                 <label class="form-label">Load Fixed Package <span class="text-muted fw-normal">(Optional)</span></label>
                 <select name="package_id" id="packageSelect" class="form-select">
                   <option value="">-- Custom Line Items (No Package) --</option>
@@ -166,6 +178,10 @@
               <div class="d-flex justify-content-between">
                 <span class="text-muted">Quotation #</span>
                 <span class="fw-semibold text-dark">{{ $nextNumber }}</span>
+              </div>
+              <div class="d-flex justify-content-between">
+                <span class="text-muted">Industry</span>
+                <span class="fw-medium text-dark text-end" id="sumIndustry">—</span>
               </div>
               <div class="d-flex justify-content-between">
                 <span class="text-muted">Line Items</span>

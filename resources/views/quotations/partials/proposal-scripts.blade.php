@@ -51,6 +51,47 @@
   </div>
 </div>
 
+<!-- Quick Manage Industry Popup -->
+<div class="modal fade" id="quickIndustryModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <span class="kpi-icon bg-soft-warning" style="width:34px;height:34px;">
+            <i data-lucide="building-2"></i>
+          </span>
+          <div>
+            <h6 class="modal-title fw-semibold mb-0">Manage Industry Types</h6>
+            <div class="text-muted" style="font-size:0.74rem;">Add, toggle, or remove industry options without leaving this quotation.</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="quickIndustryForm" class="mb-3" novalidate>
+          <label class="form-label">Add New Industry Type <span class="text-danger">*</span></label>
+          <div class="input-group">
+            <input type="text" id="qiNameInput" name="name" class="form-control" placeholder="e.g. Healthcare & Clinics" required>
+            <button type="submit" class="btn btn-primary px-3">
+              <i data-lucide="plus" class="me-1"></i>Add
+            </button>
+          </div>
+          <div id="qiError" class="text-danger small mt-1 d-none"></div>
+        </form>
+
+        <div class="modal-section-title">Existing Industry Types</div>
+        <div id="qiListWrap" class="border rounded-3 overflow-hidden" style="max-height:240px;overflow-y:auto;">
+          <div class="p-3 text-center small text-muted">Loading...</div>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <a href="{{ route('masters.index', ['type' => 'industry']) }}" class="small text-muted text-decoration-none">Open full Masters page</a>
+        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 @push('scripts')
 @php
   $defaultItems = $quotation?->items
@@ -79,6 +120,7 @@ $(function () {
     const clientOpt = document.getElementById('qtnClientSelect').selectedOptions[0];
     document.getElementById('sumClient').textContent = (clientOpt && clientOpt.value) ? clientOpt.textContent.trim() : 'Select a client';
     document.getElementById('sumProject').textContent = document.getElementById('projectName').value.trim() || 'Untitled Project';
+    document.getElementById('sumIndustry').textContent = document.getElementById('qtnIndustrySelect').value || '—';
     document.getElementById('sumItemsCount').textContent = `${items.length} item(s)`;
     document.getElementById('sumExpiry').textContent = document.querySelector('input[name="expiry_date"]').value || '—';
   }
@@ -153,7 +195,7 @@ $(function () {
     document.getElementById(id).addEventListener('change', updateTotals);
   });
 
-  $('#qtnClientSelect, #projectName, input[name="expiry_date"]').on('input change', updateSummary);
+  $('#qtnClientSelect, #projectName, #qtnIndustrySelect, input[name="expiry_date"]').on('input change', updateSummary);
 
   // Stage pill selector (Edit page)
   document.querySelectorAll('.stage-pill').forEach((pill) => {
@@ -225,6 +267,110 @@ $(function () {
     $(selectEl).trigger('change');
     qcModal.hide();
     Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: data.message, showConfirmButton: false, timer: 1800 });
+  });
+
+  // Quick Manage Industry Popup
+  const qiModal = new bootstrap.Modal(document.getElementById('quickIndustryModal'));
+  const qiValidator = $('#quickIndustryForm').validate({
+    rules: { name: { required: true, minlength: 2 } },
+    errorPlacement: function (error, element) {
+      error.insertAfter(element.closest('.input-group'));
+    }
+  });
+
+  async function loadIndustries(selectValue = null) {
+    const res = await fetch(`{{ route('masters.index') }}?type=industry`, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    });
+    const data = await res.json();
+    const wrap = document.getElementById('qiListWrap');
+    const list = data.items || [];
+    if (!list.length) {
+      wrap.innerHTML = `<div class="p-4 text-center small text-muted">No industry types yet. Add one above.</div>`;
+    } else {
+      wrap.innerHTML = list.map((item) => `
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-white">
+          <div class="d-flex align-items-center gap-2">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input qi-toggle" type="checkbox" role="switch" data-id="${item.id}" ${item.is_active ? 'checked' : ''}>
+            </div>
+            <span class="small fw-medium ${item.is_active ? 'text-dark' : 'text-muted text-decoration-line-through'}">${$('<div>').text(item.name).html()}</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-light border text-danger qi-delete" data-id="${item.id}" title="Delete">
+            <i data-lucide="trash-2"></i>
+          </button>
+        </div>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    const selectEl = document.getElementById('qtnIndustrySelect');
+    const prev = selectValue !== null ? selectValue : selectEl.value;
+    selectEl.innerHTML = '<option value="">-- Select Industry --</option>';
+    (data.activeOptions || []).forEach((opt) => {
+      const o = document.createElement('option');
+      o.value = opt;
+      o.textContent = opt;
+      if (opt === prev) o.selected = true;
+      selectEl.appendChild(o);
+    });
+    updateSummary();
+  }
+
+  document.querySelectorAll('.btn-manage-industry').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      document.getElementById('quickIndustryForm').reset();
+      qiValidator.resetForm();
+      $('#quickIndustryForm .is-invalid').removeClass('is-invalid');
+      document.getElementById('qiError').classList.add('d-none');
+      qiModal.show();
+      await loadIndustries();
+      setTimeout(() => document.getElementById('qiNameInput').focus(), 200);
+    });
+  });
+
+  document.getElementById('quickIndustryForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!$(this).valid()) return;
+    const name = document.getElementById('qiNameInput').value.trim();
+    const res = await fetch("{{ route('masters.store') }}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+      body: JSON.stringify({ type: 'industry', name, is_active: 1 })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      const err = document.getElementById('qiError');
+      err.textContent = data.message || 'Unable to add industry type.';
+      err.classList.remove('d-none');
+      return;
+    }
+    this.reset();
+    qiValidator.resetForm();
+    document.getElementById('qiError').classList.add('d-none');
+    await loadIndustries(data.master?.name || name);
+    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: data.message, showConfirmButton: false, timer: 1800 });
+  });
+
+  document.getElementById('qiListWrap').addEventListener('change', async function (e) {
+    const sw = e.target.closest('.qi-toggle');
+    if (!sw) return;
+    await fetch(`{{ url('masters') }}/${sw.dataset.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+      body: JSON.stringify({ is_active: sw.checked })
+    });
+    await loadIndustries();
+  });
+
+  document.getElementById('qiListWrap').addEventListener('click', async function (e) {
+    const del = e.target.closest('.qi-delete');
+    if (!del) return;
+    await fetch(`{{ url('masters') }}/${del.dataset.id}`, {
+      method: 'DELETE',
+      headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' }
+    });
+    await loadIndustries();
   });
 
   renderItems();

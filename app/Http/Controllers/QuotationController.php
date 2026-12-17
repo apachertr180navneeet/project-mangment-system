@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Models\Master;
 use App\Models\Package;
 use App\Models\Project;
 use App\Models\Quotation;
@@ -49,10 +50,11 @@ class QuotationController extends Controller
     {
         $clients = Client::orderBy('company')->get();
         $packages = Package::all();
+        $industries = Master::where('type', 'industry')->where('is_active', true)->orderBy('name')->pluck('name');
         $selectedPackage = $request->get('pkg') ? Package::find($request->get('pkg')) : null;
         $nextNumber = 'QTN-2026-' . str_pad((string) ((Quotation::withTrashed()->max('id') ?? 0) + 1), 3, '0', STR_PAD_LEFT);
 
-        return view('quotations.create', ['clients' => $clients, 'packages' => $packages, 'selectedPackage' => $selectedPackage, 'nextNumber' => $nextNumber]);
+        return view('quotations.create', ['clients' => $clients, 'packages' => $packages, 'industries' => $industries, 'selectedPackage' => $selectedPackage, 'nextNumber' => $nextNumber]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -84,8 +86,9 @@ class QuotationController extends Controller
     {
         $clients = Client::orderBy('company')->get();
         $packages = Package::all();
+        $industries = Master::where('type', 'industry')->where('is_active', true)->orderBy('name')->pluck('name');
 
-        return view('quotations.edit', ['quotation' => $quotation, 'clients' => $clients, 'packages' => $packages]);
+        return view('quotations.edit', ['quotation' => $quotation, 'clients' => $clients, 'packages' => $packages, 'industries' => $industries]);
     }
 
     public function update(Request $request, Quotation $quotation): RedirectResponse
@@ -189,6 +192,7 @@ class QuotationController extends Controller
             'expiry_date' => $request->input('expiry_date'),
             'client_id' => $request->input('client_id'),
             'project_name' => $request->input('project_name'),
+            'industry_type' => $request->input('industry_type'),
             'pricing_type' => $request->input('pricing_type', 'Fixed Package Pricing'),
             'package_id' => $request->input('package_id') ?: null,
             'items' => $items,
