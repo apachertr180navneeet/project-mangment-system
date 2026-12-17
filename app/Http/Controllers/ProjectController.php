@@ -4,30 +4,51 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Project;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ProjectController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $query = Project::with('client');
         if ($q = $request->get('q')) {
-            $query->where('name', 'like', "%{$q}%")->orWhere('code', 'like', "%{$q}%");
+            $query->where(fn ($w) => $w->where('name', 'like', "%{$q}%")
+                ->orWhere('code', 'like', "%{$q}%")
+                ->orWhereHas('client', fn ($c) => $c->where('company', 'like', "%{$q}%")));
         }
         if ($status = $request->get('status')) {
             $query->where('status', $status);
         }
+        if ($priority = $request->get('priority')) {
+            $query->where('priority', $priority);
+        }
         $projects = $query->latest()->paginate(10)->withQueryString();
 
-        return view('projects.index', compact('projects'));
+        $stats = [
+            'total' => Project::count(),
+            'active' => Project::whereIn('status', ['New', 'Planning', 'In Progress', 'Testing', 'Client Review'])->count(),
+            'completed' => Project::whereIn('status', ['Completed', 'Delivered'])->count(),
+            'value' => (float) Project::sum('amount'),
+        ];
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'tableHtml' => view('projects.partials.table', compact('projects'))->render(),
+                'stats' => $stats,
+                'total' => $projects->total(),
+            ]);
+        }
+
+        return view('projects.index', compact('projects', 'stats'));
     }
 
     public function create(): View
     {
         $clients = Client::orderBy('company')->get();
-        $nextCode = 'GSG-P' . str_pad((string) (Project::count() + 1), 2, '0', STR_PAD_LEFT);
+        $nextCode = 'GSG-P' . str_pad((string) ((Project::withTrashed()->max('id') ?? 0) + 1), 2, '0', STR_PAD_LEFT);
 
         return view('projects.form', ['project' => null, 'clients' => $clients, 'nextCode' => $nextCode]);
     }
@@ -35,7 +56,7 @@ class ProjectController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $data['code'] = $request->input('code') ?: ('GSG-P' . str_pad((string) (Project::count() + 1), 2, '0', STR_PAD_LEFT));
+        $data['code'] = $request->input('code') ?: ('GSG-P' . str_pad((string) ((Project::withTrashed()->max('id') ?? 0) + 1), 2, '0', STR_PAD_LEFT));
         $project = Project::create($data);
 
         return redirect()->route('projects.show', $project)->with('success', 'Project created.');
@@ -63,9 +84,30 @@ class ProjectController extends Controller
         return redirect()->route('projects.show', $project)->with('success', 'Project updated.');
     }
 
-    public function destroy(Project $project): RedirectResponse
+    public function updateStatus(Request $request, Project $project): JsonResponse
+    {
+        $status = $request->validate([
+            'status' => ['required', 'in:New,Planning,In Progress,Testing,Client Review,On Hold,Completed,Delivered,Cancelled'],
+        ])['status'];
+
+        $project->update(['status' => $status]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "{$project->code} marked as {$status}.",
+        ]);
+    }
+
+    public function destroy(Request $request, Project $project): RedirectResponse|JsonResponse
     {
         $project->delete();
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Project deleted successfully.',
+            ]);
+        }
 
         return redirect()->route('projects.index')->with('success', 'Project deleted.');
     }

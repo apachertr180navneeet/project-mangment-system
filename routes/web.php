@@ -50,6 +50,7 @@ Route::middleware('auth')->group(function () {
 
     // Project Management
     Route::get('projects/timeline', [ProjectController::class, 'timeline'])->name('projects.timeline');
+    Route::patch('projects/{project}/status', [ProjectController::class, 'updateStatus'])->name('projects.status');
     Route::resource('projects', ProjectController::class);
     Route::resource('modules', ProjectModuleController::class)->except(['show']);
 

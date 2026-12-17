@@ -238,4 +238,39 @@ class ErpSmokeTest extends TestCase
             ->assertStatus(200)->assertJson(['success' => true]);
         $this->assertSoftDeleted('quotations', ['id' => $qtnId]);
     }
+
+    public function test_projects_ajax_list_status_and_soft_delete(): void
+    {
+        $this->seed();
+        $user = User::where('email', 'navneet@gsgwebsoft.com')->firstOrFail();
+
+        $client = $this->actingAs($user)->postJson('/clients', [
+            'name' => 'Amit Patel',
+            'company' => 'Patel Tech',
+            'mobile' => '9876543210',
+        ])->json('client');
+
+        $this->actingAs($user)->post('/projects', [
+            'name' => 'SaaS CRM Rollout',
+            'client_id' => $client['id'],
+            'expected_delivery' => '2027-02-01',
+            'amount' => 250000,
+            'priority' => 'High',
+            'status' => 'Planning',
+            'progress' => 20,
+        ])->assertRedirect();
+
+        $projectId = \App\Models\Project::first()->id;
+
+        $this->actingAs($user)->patchJson("/projects/{$projectId}/status", ['status' => 'In Progress'])
+            ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->getJson('/projects')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'stats', 'total']);
+
+        $this->actingAs($user)->deleteJson("/projects/{$projectId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('projects', ['id' => $projectId]);
+    }
 }
