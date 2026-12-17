@@ -128,9 +128,6 @@
               </span>
               <h6 class="erp-card-title mb-0">Modules, Features &amp; Line Items</h6>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-primary" id="addItemBtn">
-              <i data-lucide="plus" class="me-1"></i>Add Line Item
-            </button>
           </div>
           <div class="table-responsive">
             <table class="table table-erp mb-0">
@@ -144,6 +141,15 @@
                 </tr>
               </thead>
               <tbody id="itemsBody"></tbody>
+              <tfoot>
+                <tr class="bg-light">
+                  <td colspan="5" class="py-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary bg-white" id="addItemBtn">
+                      <i data-lucide="plus" class="me-1"></i>Add Line Item
+                    </button>
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </div>

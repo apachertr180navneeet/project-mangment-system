@@ -128,7 +128,7 @@ $(function () {
   function renderItems() {
     document.getElementById('itemsBody').innerHTML = items.map((it, idx) => `
       <tr>
-        <td><input type="text" name="item_name[]" class="form-control form-control-sm item-name" data-idx="${idx}" value="${String(it.name || '').replace(/"/g, '&quot;')}" required></td>
+        <td><input type="text" name="item_name[]" class="form-control form-control-sm item-name" data-idx="${idx}" placeholder="e.g. Module / feature description..." value="${String(it.name || '').replace(/"/g, '&quot;')}" required></td>
         <td><input type="number" name="item_qty[]" class="form-control form-control-sm item-qty" data-idx="${idx}" value="${it.qty || 1}" min="1"></td>
         <td><input type="number" name="item_price[]" class="form-control form-control-sm item-price" data-idx="${idx}" value="${it.unit_price || 0}" min="0"></td>
         <td class="fw-semibold text-dark">${fmt((it.qty || 1) * (it.unit_price || 0))}</td>
@@ -177,8 +177,10 @@ $(function () {
   });
 
   document.getElementById('addItemBtn').addEventListener('click', () => {
-    items.push({ name: 'Additional Feature / Module', qty: 1, unit_price: 25000 });
+    items.push({ name: '', qty: 1, unit_price: 0 });
     renderItems();
+    const inputs = document.querySelectorAll('#itemsBody .item-name');
+    if (inputs.length) inputs[inputs.length - 1].focus();
   });
 
   document.getElementById('packageSelect')?.addEventListener('change', (e) => {
