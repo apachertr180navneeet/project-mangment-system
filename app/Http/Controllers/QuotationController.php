@@ -52,7 +52,7 @@ class QuotationController extends Controller
         $selectedPackage = $request->get('pkg') ? Package::find($request->get('pkg')) : null;
         $nextNumber = 'QTN-2026-' . str_pad((string) ((Quotation::withTrashed()->max('id') ?? 0) + 1), 3, '0', STR_PAD_LEFT);
 
-        return view('quotations.form', ['quotation' => null, 'clients' => $clients, 'packages' => $packages, 'selectedPackage' => $selectedPackage, 'nextNumber' => $nextNumber]);
+        return view('quotations.create', ['clients' => $clients, 'packages' => $packages, 'selectedPackage' => $selectedPackage, 'nextNumber' => $nextNumber]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -85,7 +85,7 @@ class QuotationController extends Controller
         $clients = Client::orderBy('company')->get();
         $packages = Package::all();
 
-        return view('quotations.form', ['quotation' => $quotation, 'clients' => $clients, 'packages' => $packages, 'selectedPackage' => null, 'nextNumber' => $quotation->quotation_number]);
+        return view('quotations.edit', ['quotation' => $quotation, 'clients' => $clients, 'packages' => $packages]);
     }
 
     public function update(Request $request, Quotation $quotation): RedirectResponse

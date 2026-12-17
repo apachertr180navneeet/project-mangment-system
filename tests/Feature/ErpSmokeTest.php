@@ -214,6 +214,8 @@ class ErpSmokeTest extends TestCase
 
         $qtnId = \App\Models\Quotation::first()->id;
 
+        $this->actingAs($user)->get("/quotations/{$qtnId}/edit")->assertStatus(200)->assertSee('Edit Quotation');
+
         $this->actingAs($user)->postJson("/quotations/{$qtnId}/status", ['status' => 'Sent'])
             ->assertStatus(200)->assertJson(['success' => true]);
 
