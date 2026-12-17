@@ -191,11 +191,14 @@
               </form>
             @endforeach
           </div>
-          <form method="POST" action="{{ route('quotations.revise', $quotation) }}" class="d-grid">
+          <form method="POST" action="{{ route('quotations.revise', $quotation) }}">
             @csrf
-            <button type="submit" class="btn btn-sm btn-light border">
-              <i data-lucide="git-branch" class="me-1"></i>Record New Revision
-            </button>
+            <div class="input-group input-group-sm">
+              <input type="text" name="note" class="form-control" placeholder="Revision note (optional)...">
+              <button type="submit" class="btn btn-light border">
+                <i data-lucide="git-branch" class="me-1"></i>Record
+              </button>
+            </div>
           </form>
         </div>
       </div>
@@ -233,10 +236,20 @@
         </div>
         <div class="erp-card-body">
           <div class="erp-timeline">
-            @forelse($quotation->revisions ?? [] as $r)
+            @forelse(array_reverse($quotation->revisions ?? []) as $r)
               <div class="erp-timeline-item">
-                <div class="fw-semibold small">{{ $r['version'] }} <span class="text-muted fw-normal">({{ $r['date'] }})</span></div>
-                <div class="small text-muted">{{ $r['note'] }}</div>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="badge bg-soft-primary text-primary fw-semibold">{{ $r['version'] ?? 'v1.0' }}</span>
+                  <span class="text-muted" style="font-size:0.72rem;">{{ $r['date'] ?? '-' }}</span>
+                </div>
+                <div class="small fw-medium text-dark">{{ $r['note'] ?? 'Updated' }}</div>
+                @if(!empty($r['changes']))
+                  <ul class="mb-0 mt-1 ps-3 text-muted" style="font-size:0.74rem;">
+                    @foreach($r['changes'] as $chg)
+                      <li>{{ $chg }}</li>
+                    @endforeach
+                  </ul>
+                @endif
               </div>
             @empty
               <div class="small text-muted">No revisions recorded yet.</div>

@@ -7,6 +7,7 @@ use App\Models\Master;
 use App\Models\Package;
 use App\Models\Project;
 use App\Models\Quotation;
+use App\Support\ErpHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,7 +62,12 @@ class QuotationController extends Controller
     {
         $data = $this->parseQuotationRequest($request);
         $data['quotation_number'] = $request->input('quotation_number') ?: ('QTN-2026-' . str_pad((string) ((Quotation::withTrashed()->max('id') ?? 0) + 1), 3, '0', STR_PAD_LEFT));
-        $data['revisions'] = [['version' => 'v1.0', 'date' => $data['quotation_date'], 'note' => 'Initial proposal']];
+        $data['revisions'] = [[
+            'version' => 'v1.0',
+            'date' => now()->format('d M Y, h:i A'),
+            'note' => 'Initial proposal created',
+            'changes' => ['Items: ' . count($data['items'])],
+        ]];
 
         $quotation = Quotation::create($data);
 
@@ -93,7 +99,67 @@ class QuotationController extends Controller
 
     public function update(Request $request, Quotation $quotation): RedirectResponse
     {
-        $quotation->update($this->parseQuotationRequest($request));
+        $oldTotal = $quotation->calculateTotals()['grand_total'];
+        $oldItemsCount = count($quotation->items ?? []);
+        $oldSnapshot = [
+            'project_name' => $quotation->project_name,
+            'industry_type' => $quotation->industry_type,
+            'pricing_type' => $quotation->pricing_type,
+            'expiry_date' => $quotation->expiry_date,
+            'discount' => (float) $quotation->discount,
+            'gst_enabled' => (bool) $quotation->gst_enabled,
+            'gst_percent' => (float) $quotation->gst_percent,
+            'status' => $quotation->status,
+            'items' => $quotation->items ?? [],
+        ];
+
+        $data = $this->parseQuotationRequest($request);
+        $quotation->update($data);
+        $quotation->refresh();
+
+        $changes = [];
+        if ($oldSnapshot['project_name'] !== $quotation->project_name) {
+            $changes[] = "Project: {$oldSnapshot['project_name']} → {$quotation->project_name}";
+        }
+        if ($oldSnapshot['industry_type'] !== $quotation->industry_type) {
+            $changes[] = 'Industry: ' . ($oldSnapshot['industry_type'] ?: 'None') . ' → ' . ($quotation->industry_type ?: 'None');
+        }
+        if ($oldSnapshot['pricing_type'] !== $quotation->pricing_type) {
+            $changes[] = "Pricing: {$oldSnapshot['pricing_type']} → {$quotation->pricing_type}";
+        }
+        if ($oldSnapshot['expiry_date'] !== $quotation->expiry_date) {
+            $changes[] = "Expiry: {$oldSnapshot['expiry_date']} → {$quotation->expiry_date}";
+        }
+        if ($oldSnapshot['status'] !== $quotation->status) {
+            $changes[] = "Status: {$oldSnapshot['status']} → {$quotation->status}";
+        }
+        if ($oldSnapshot['discount'] !== (float) $quotation->discount) {
+            $changes[] = 'Discount: ' . ErpHelper::inr($oldSnapshot['discount']) . ' → ' . ErpHelper::inr($quotation->discount);
+        }
+        if ($oldSnapshot['gst_enabled'] !== (bool) $quotation->gst_enabled || $oldSnapshot['gst_percent'] !== (float) $quotation->gst_percent) {
+            $oldGst = $oldSnapshot['gst_enabled'] ? $oldSnapshot['gst_percent'] . '%' : 'Off';
+            $newGst = $quotation->gst_enabled ? $quotation->gst_percent . '%' : 'Off';
+            $changes[] = "GST: {$oldGst} → {$newGst}";
+        }
+        if (json_encode($oldSnapshot['items']) !== json_encode($quotation->items ?? [])) {
+            $newCount = count($quotation->items ?? []);
+            $changes[] = "Line items updated ({$oldItemsCount} → {$newCount})";
+        }
+        $newTotal = $quotation->calculateTotals()['grand_total'];
+        if (abs($oldTotal - $newTotal) > 0.01) {
+            $changes[] = 'Grand Total: ' . ErpHelper::inr($oldTotal) . ' → ' . ErpHelper::inr($newTotal);
+        }
+
+        if (! empty($changes)) {
+            $revs = $quotation->revisions ?? [];
+            $revs[] = [
+                'version' => 'v1.' . count($revs),
+                'date' => now()->format('d M Y, h:i A'),
+                'note' => 'Updated proposal details',
+                'changes' => $changes,
+            ];
+            $quotation->update(['revisions' => $revs]);
+        }
 
         return redirect()->route('quotations.preview', $quotation)->with('success', 'Quotation updated.');
     }
@@ -127,11 +193,18 @@ class QuotationController extends Controller
         return back()->with('success', 'Quotation status updated.');
     }
 
-    public function revise(Quotation $quotation): RedirectResponse
+    public function revise(Request $request, Quotation $quotation): RedirectResponse
     {
         $revs = $quotation->revisions ?? [];
         $ver = 'v1.' . count($revs);
-        $revs[] = ['version' => $ver, 'date' => now()->toDateString(), 'note' => 'Revised scope/pricing'];
+        $total = ErpHelper::inr($quotation->calculateTotals()['grand_total']);
+        $customNote = trim((string) $request->input('note', ''));
+        $revs[] = [
+            'version' => $ver,
+            'date' => now()->format('d M Y, h:i A'),
+            'note' => $customNote !== '' ? $customNote : 'Manual revision recorded',
+            'changes' => ["Snapshot Total: {$total}", 'Status: ' . $quotation->status],
+        ];
         $quotation->update(['revisions' => $revs]);
 
         return back()->with('success', "Revision {$ver} recorded.");
