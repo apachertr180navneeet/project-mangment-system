@@ -15,7 +15,7 @@
           <h4 class="fw-bold mb-0" style="letter-spacing:-0.02em;">Create Quotation</h4>
           <span class="badge bg-soft-primary text-primary fw-semibold">{{ $nextNumber }}</span>
         </div>
-        <div class="small text-muted">Build a fixed-package or custom module proposal with automatic GST calculation.</div>
+        <div class="small text-muted">Configure client details, add modules/services, and review live GST totals.</div>
       </div>
     </div>
     <div class="d-flex gap-2">
@@ -41,17 +41,17 @@
       </div>
     @endif
 
-    <div class="row g-3">
-      <!-- Left Main Column -->
+    <div class="row g-3 align-items-start">
+      <!-- Left Workspace -->
       <div class="col-lg-8">
-        <!-- Step 1: Proposal & Client -->
+        <!-- Card 1: Client & Proposal Details -->
         <div class="erp-card mb-3 overflow-hidden">
           <div class="erp-card-header-soft d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center gap-2">
               <span class="kpi-icon bg-soft-primary" style="width:28px;height:28px;border-radius:7px;">
                 <i data-lucide="file-plus-2" style="width:14px;height:14px;"></i>
               </span>
-              <h6 class="erp-card-title mb-0">Proposal &amp; Client Details</h6>
+              <h6 class="erp-card-title mb-0">Client &amp; Proposal Setup</h6>
             </div>
             <span class="small text-muted">Step 1 of 2</span>
           </div>
@@ -75,28 +75,28 @@
                 <label class="form-label">Project Name <span class="text-danger">*</span></label>
                 <input type="text" name="project_name" id="projectName" class="form-control" placeholder="e.g. Custom CRM & ERP Portal" value="{{ old('project_name', $selectedPackage?->name) }}" required>
               </div>
-              <div class="col-md-6">
+              <div class="col-md-3">
                 <label class="form-label">Quotation Date <span class="text-danger">*</span></label>
                 <input type="date" name="quotation_date" class="form-control" value="{{ old('quotation_date', now()->toDateString()) }}" required>
               </div>
-              <div class="col-md-6">
+              <div class="col-md-3">
                 <label class="form-label">Expiry Date <span class="text-danger">*</span></label>
                 <input type="date" name="expiry_date" class="form-control" value="{{ old('expiry_date', now()->addDays(30)->toDateString()) }}" required>
               </div>
-              <div class="col-md-6">
+              <div class="col-md-3">
                 <label class="form-label">Pricing Type</label>
                 <select name="pricing_type" class="form-select">
                   <option {{ old('pricing_type') === 'Fixed Package Pricing' ? 'selected' : '' }}>Fixed Package Pricing</option>
                   <option {{ old('pricing_type') === 'Custom Module Pricing' ? 'selected' : '' }}>Custom Module Pricing</option>
                 </select>
               </div>
-              <div class="col-md-6">
+              <div class="col-md-3">
                 <div class="d-flex justify-content-between align-items-center">
                   <label class="form-label mb-1">Industry Type</label>
                   <button type="button" class="btn btn-link p-0 small text-primary text-decoration-none btn-manage-industry" style="font-size:0.74rem;">+ Manage</button>
                 </div>
                 <select name="industry_type" id="qtnIndustrySelect" class="form-select">
-                  <option value="">-- Select Industry --</option>
+                  <option value="">-- Select --</option>
                   @foreach($industries as $ind)
                     <option value="{{ $ind }}" {{ old('industry_type') === $ind ? 'selected' : '' }}>{{ $ind }}</option>
                   @endforeach
@@ -106,8 +106,8 @@
           </div>
         </div>
 
-        <!-- Step 2: Line Items -->
-        <div class="erp-card mb-3 overflow-hidden">
+        <!-- Card 2: Line Items & Terms -->
+        <div class="erp-card overflow-hidden">
           <div class="erp-card-header-soft d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center gap-2">
               <span class="kpi-icon bg-soft-info" style="width:28px;height:28px;border-radius:7px;">
@@ -117,119 +117,151 @@
             </div>
             <span class="small text-muted">Step 2 of 2</span>
           </div>
+
+          <!-- Top Entry Form -->
+          <div class="erp-card-body border-bottom bg-light">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-5">
+                <label class="form-label mb-1">Module / Service Description <span class="text-danger">*</span></label>
+                <input type="text" id="newItemName" class="form-control form-control-sm" placeholder="e.g. Custom Software Module">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label mb-1">Qty</label>
+                <input type="number" id="newItemQty" class="form-control form-control-sm" value="1" min="1">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label mb-1">Unit Price (₹)</label>
+                <input type="number" id="newItemPrice" class="form-control form-control-sm" value="0" min="0" placeholder="0">
+              </div>
+              <div class="col-md-2 d-grid">
+                <button type="button" class="btn btn-sm btn-primary" id="addItemBtn">
+                  <i data-lucide="plus" class="me-1"></i>Add
+                </button>
+              </div>
+            </div>
+            <div id="itemEntryError" class="text-danger small mt-1 d-none">Please enter module/service description.</div>
+          </div>
+
+          <!-- Added Items Table -->
           <div class="table-responsive">
             <table class="table table-erp mb-0">
               <thead>
                 <tr>
+                  <th style="width:48px;">#</th>
                   <th>Module / Service Description</th>
-                  <th style="width:90px;">Qty</th>
-                  <th style="width:155px;">Unit Price (₹)</th>
+                  <th style="width:80px;">Qty</th>
+                  <th style="width:140px;">Unit Price</th>
                   <th style="width:140px;">Line Total</th>
-                  <th style="width:46px;"></th>
+                  <th class="text-end" style="width:100px;">Action</th>
                 </tr>
               </thead>
               <tbody id="itemsBody"></tbody>
-              <tfoot>
-                <tr class="bg-light">
-                  <td colspan="5" class="py-2">
-                    <button type="button" class="btn btn-sm btn-outline-primary bg-white" id="addItemBtn">
-                      <i data-lucide="plus" class="me-1"></i>Add Line Item
-                    </button>
-                  </td>
-                </tr>
-              </tfoot>
             </table>
           </div>
-        </div>
 
-        <!-- Payment & Terms -->
-        <div class="erp-card mb-3 overflow-hidden">
-          <div class="erp-card-header-soft">
-            <h6 class="erp-card-title mb-0">Payment &amp; Terms</h6>
-          </div>
-          <div class="erp-card-body">
-            <div class="mb-3">
-              <label class="form-label">Payment Terms</label>
-              <input type="text" name="payment_terms" class="form-control" value="{{ old('payment_terms', '40% Advance, 40% UAT Delivery, 20% Go-Live') }}">
-            </div>
-            <div>
-              <label class="form-label">Terms &amp; Conditions</label>
-              <textarea name="terms" class="form-control" rows="3">{{ old('terms', "1. GST applicable as per Govt norms.\n2. Delivery timeline starts after advance receipt.") }}</textarea>
+          <!-- Terms Section -->
+          <div class="erp-card-body border-top bg-light">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Payment Terms</label>
+                <input type="text" name="payment_terms" class="form-control form-control-sm" value="{{ old('payment_terms', '40% Advance, 40% UAT Delivery, 20% Go-Live') }}">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Terms &amp; Conditions</label>
+                <textarea name="terms" class="form-control form-control-sm" rows="2">{{ old('terms', "1. GST applicable as per Govt norms.\n2. Delivery timeline starts after advance receipt.") }}</textarea>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Right Sidebar Column -->
+      <!-- Right Sticky Summary Panel -->
       <div class="col-lg-4">
-        <div class="erp-card mb-3 overflow-hidden">
+        <div class="erp-card overflow-hidden position-sticky" style="top:76px;">
           <div class="erp-card-header-soft d-flex justify-content-between align-items-center">
-            <h6 class="erp-card-title mb-0">Proposal Preview</h6>
-            <span class="badge bg-soft-info text-info">New</span>
+            <div class="d-flex align-items-center gap-2">
+              <span class="kpi-icon bg-soft-primary" style="width:26px;height:26px;border-radius:6px;">
+                <i data-lucide="receipt" style="width:13px;height:13px;"></i>
+              </span>
+              <h6 class="erp-card-title mb-0">Proposal Summary</h6>
+            </div>
+            <span class="badge bg-soft-primary text-primary font-monospace">{{ $nextNumber }}</span>
           </div>
           <div class="erp-card-body">
-            <div class="fw-semibold text-dark text-truncate" id="sumProject">Untitled Project</div>
-            <div class="small text-muted text-truncate mb-3" id="sumClient">Select a client</div>
-            <div class="d-flex flex-column gap-2 small pt-2 border-top">
-              <div class="d-flex justify-content-between">
-                <span class="text-muted">Quotation #</span>
-                <span class="fw-semibold text-dark">{{ $nextNumber }}</span>
-              </div>
-              <div class="d-flex justify-content-between">
-                <span class="text-muted">Industry</span>
-                <span class="fw-medium text-dark text-end" id="sumIndustry">—</span>
-              </div>
-              <div class="d-flex justify-content-between">
-                <span class="text-muted">Line Items</span>
-                <span class="fw-medium text-dark" id="sumItemsCount">1 item(s)</span>
-              </div>
-              <div class="d-flex justify-content-between">
-                <span class="text-muted">Valid Until</span>
-                <span class="fw-medium text-dark" id="sumExpiry">—</span>
-              </div>
+            <!-- Project & Client -->
+            <div class="mb-3">
+              <div class="fw-bold text-dark text-truncate" style="font-size:0.95rem;" id="sumProject">Untitled Project</div>
+              <div class="small text-muted text-truncate" id="sumClient">Select a client</div>
             </div>
-          </div>
-        </div>
 
-        <div class="erp-card mb-3 overflow-hidden">
-          <div class="erp-card-header-soft">
-            <h6 class="erp-card-title mb-0">Financial Summary</h6>
-          </div>
-          <div class="erp-card-body">
-            <div class="d-flex justify-content-between align-items-center py-2 small">
-              <span class="text-muted">Subtotal</span>
-              <strong class="text-dark" id="lblSubtotal">₹0</strong>
-            </div>
-            <div class="d-flex justify-content-between align-items-center py-2 small">
-              <span class="text-muted">Discount (₹)</span>
-              <input type="number" name="discount" id="discount" class="form-control form-control-sm text-end" style="width:130px;" value="{{ old('discount', 0) }}" min="0">
-            </div>
-            <div class="d-flex justify-content-between align-items-center py-2 small">
-              <div class="form-check form-switch mb-0">
-                <input class="form-check-input" type="checkbox" name="gst_enabled" value="1" id="gstEnabled" {{ old('gst_enabled', true) ? 'checked' : '' }}>
-                <label class="form-check-label fw-medium" for="gstEnabled">Apply GST (%)</label>
+            <!-- Compact 3-Column Meta Strip -->
+            <div class="row g-2 mb-3 pb-3 border-bottom text-center">
+              <div class="col-4">
+                <div class="p-2 rounded-2 bg-light border h-100">
+                  <div class="text-muted" style="font-size:0.68rem;">Industry</div>
+                  <div class="fw-semibold text-dark text-truncate" style="font-size:0.75rem;" id="sumIndustry">—</div>
+                </div>
               </div>
-              <input type="number" name="gst_percent" id="gstPercent" class="form-control form-control-sm text-end" style="width:90px;" value="{{ old('gst_percent', 18) }}" min="0" max="28">
+              <div class="col-4">
+                <div class="p-2 rounded-2 bg-light border h-100">
+                  <div class="text-muted" style="font-size:0.68rem;">Items</div>
+                  <div class="fw-semibold text-dark text-truncate" style="font-size:0.75rem;" id="sumItemsCount">0 item(s)</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="p-2 rounded-2 bg-light border h-100">
+                  <div class="text-muted" style="font-size:0.68rem;">Valid Until</div>
+                  <div class="fw-semibold text-dark text-truncate" style="font-size:0.75rem;" id="sumExpiry">—</div>
+                </div>
+              </div>
             </div>
-            <div class="d-flex justify-content-between align-items-center py-2 small border-bottom mb-3">
-              <span class="text-muted">GST Amount</span>
-              <strong class="text-dark" id="lblGst">₹0</strong>
-            </div>
-            <div class="p-3 rounded-3 bg-light border d-flex justify-content-between align-items-center">
-              <span class="fw-semibold text-dark">Grand Total</span>
-              <span class="fs-5 fw-bold text-primary" id="lblGrandTotal">₹0</span>
-            </div>
-          </div>
-        </div>
 
-        <div class="erp-card">
-          <div class="erp-card-body d-grid gap-2">
-            <button type="submit" name="status" value="Sent" class="btn btn-primary">
-              <i data-lucide="send" class="me-1"></i>Save &amp; Mark Sent
-            </button>
-            <button type="submit" name="status" value="Draft" class="btn btn-light border">
-              Save as Draft
-            </button>
+            <!-- Pricing Breakdown -->
+            <div class="d-flex flex-column gap-2 mb-3 pb-3 border-bottom small">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="text-muted">Subtotal</span>
+                <span class="fw-semibold text-dark" style="font-variant-numeric:tabular-nums;" id="lblSubtotal">₹0</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="text-muted">Discount</span>
+                <div class="input-group input-group-sm" style="width:122px;">
+                  <span class="input-group-text bg-light text-muted">₹</span>
+                  <input type="number" name="discount" id="discount" class="form-control text-end" value="{{ old('discount', 0) }}" min="0">
+                </div>
+              </div>
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" name="gst_enabled" value="1" id="gstEnabled" {{ old('gst_enabled', true) ? 'checked' : '' }}>
+                  <label class="form-check-label text-muted fw-medium" for="gstEnabled">GST</label>
+                </div>
+                <div class="input-group input-group-sm" style="width:92px;">
+                  <input type="number" name="gst_percent" id="gstPercent" class="form-control text-end" value="{{ old('gst_percent', 18) }}" min="0" max="28">
+                  <span class="input-group-text bg-light text-muted">%</span>
+                </div>
+              </div>
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="text-muted">GST Amount</span>
+                <span class="fw-semibold text-dark" style="font-variant-numeric:tabular-nums;" id="lblGst">₹0</span>
+              </div>
+            </div>
+
+            <!-- Grand Total Highlight -->
+            <div class="p-3 rounded-3 d-flex justify-content-between align-items-center mb-3" style="background:#EFF6FF;border:1px solid #BFDBFE;">
+              <div>
+                <div class="fw-semibold text-dark" style="font-size:0.85rem;">Grand Total</div>
+                <div class="text-muted" style="font-size:0.7rem;">Final proposal amount</div>
+              </div>
+              <span class="fs-4 fw-bold text-primary" style="font-variant-numeric:tabular-nums;letter-spacing:-0.02em;" id="lblGrandTotal">₹0</span>
+            </div>
+
+            <div class="d-grid gap-2">
+              <button type="submit" name="status" value="Sent" class="btn btn-primary">
+                <i data-lucide="send" class="me-1"></i>Save &amp; Mark Sent
+              </button>
+              <button type="submit" name="status" value="Draft" class="btn btn-light border">
+                Save as Draft
+              </button>
+            </div>
           </div>
         </div>
       </div>

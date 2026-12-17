@@ -97,7 +97,7 @@
   $defaultItems = $quotation?->items
     ?? ($selectedPackage
       ? [['name' => $selectedPackage->name, 'qty' => 1, 'unit_price' => (float) $selectedPackage->price]]
-      : [['name' => 'Custom Software Module', 'qty' => 1, 'unit_price' => 100000]]);
+      : []);
 @endphp
 <script>
 $(function () {
@@ -111,6 +111,7 @@ $(function () {
   });
 
   let items = @json($defaultItems);
+  let editingIdx = null;
 
   function fmt(n) {
     return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
@@ -126,15 +127,42 @@ $(function () {
   }
 
   function renderItems() {
-    document.getElementById('itemsBody').innerHTML = items.map((it, idx) => `
-      <tr>
-        <td><input type="text" name="item_name[]" class="form-control form-control-sm item-name" data-idx="${idx}" placeholder="e.g. Module / feature description..." value="${String(it.name || '').replace(/"/g, '&quot;')}" required></td>
-        <td><input type="number" name="item_qty[]" class="form-control form-control-sm item-qty" data-idx="${idx}" value="${it.qty || 1}" min="1"></td>
-        <td><input type="number" name="item_price[]" class="form-control form-control-sm item-price" data-idx="${idx}" value="${it.unit_price || 0}" min="0"></td>
-        <td class="fw-semibold text-dark">${fmt((it.qty || 1) * (it.unit_price || 0))}</td>
-        <td class="text-end"><button type="button" class="btn btn-sm btn-light border text-danger btn-remove-item" data-idx="${idx}" title="Remove"><i data-lucide="x"></i></button></td>
-      </tr>
-    `).join('');
+    const tbody = document.getElementById('itemsBody');
+    if (!items.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" class="text-center text-muted small py-4">
+            No items added yet. Enter a module/service above and click <strong>Add</strong>.
+          </td>
+        </tr>
+      `;
+    } else {
+      tbody.innerHTML = items.map((it, idx) => {
+        const lineTotal = Number(it.qty || 1) * Number(it.unit_price || 0);
+        const safeName = $('<div>').text(it.name || '').html();
+        const attrName = String(it.name || '').replace(/"/g, '&quot;');
+        return `
+          <tr>
+            <td class="text-muted">${idx + 1}</td>
+            <td class="fw-medium text-dark">
+              ${safeName}
+              <input type="hidden" name="item_name[]" value="${attrName}">
+              <input type="hidden" name="item_qty[]" value="${it.qty || 1}">
+              <input type="hidden" name="item_price[]" value="${it.unit_price || 0}">
+            </td>
+            <td>${it.qty || 1}</td>
+            <td>${fmt(it.unit_price || 0)}</td>
+            <td class="fw-semibold text-dark">${fmt(lineTotal)}</td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1">
+                <button type="button" class="btn btn-sm btn-light border btn-edit-item" data-idx="${idx}" title="Edit"><i data-lucide="pencil"></i></button>
+                <button type="button" class="btn btn-sm btn-light border text-danger btn-remove-item" data-idx="${idx}" title="Remove"><i data-lucide="trash-2"></i></button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
     if (window.lucide) lucide.createIcons();
     updateTotals();
     updateSummary();
@@ -152,35 +180,82 @@ $(function () {
     document.getElementById('lblGrandTotal').textContent = fmt(taxable + gst);
   }
 
-  document.getElementById('itemsBody').addEventListener('input', function (e) {
-    const idx = e.target.dataset.idx;
-    if (idx === undefined) return;
-    if (e.target.classList.contains('item-name')) items[idx].name = e.target.value;
-    if (e.target.classList.contains('item-qty')) {
-      items[idx].qty = Number(e.target.value || 1);
-      e.target.closest('tr').children[3].textContent = fmt(items[idx].qty * Number(items[idx].unit_price || 0));
-      updateTotals();
+  function addOrUpdateItem() {
+    const nameEl = document.getElementById('newItemName');
+    const qtyEl = document.getElementById('newItemQty');
+    const priceEl = document.getElementById('newItemPrice');
+    const errEl = document.getElementById('itemEntryError');
+
+    const name = nameEl.value.trim();
+    if (!name) {
+      errEl.classList.remove('d-none');
+      nameEl.focus();
+      return;
     }
-    if (e.target.classList.contains('item-price')) {
-      items[idx].unit_price = Number(e.target.value || 0);
-      e.target.closest('tr').children[3].textContent = fmt(Number(items[idx].qty || 1) * items[idx].unit_price);
-      updateTotals();
+    errEl.classList.add('d-none');
+
+    const entry = {
+      name,
+      qty: Math.max(1, Number(qtyEl.value || 1)),
+      unit_price: Math.max(0, Number(priceEl.value || 0))
+    };
+
+    if (editingIdx !== null) {
+      items[editingIdx] = entry;
+      editingIdx = null;
+      document.getElementById('addItemBtn').innerHTML = '<i data-lucide="plus" class="me-1"></i>Add';
+    } else {
+      items.push(entry);
     }
+
+    nameEl.value = '';
+    qtyEl.value = 1;
+    priceEl.value = 0;
+    renderItems();
+    nameEl.focus();
+  }
+
+  document.getElementById('addItemBtn').addEventListener('click', addOrUpdateItem);
+  ['newItemName', 'newItemQty', 'newItemPrice'].forEach((id) => {
+    document.getElementById(id).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addOrUpdateItem();
+      }
+    });
   });
 
   document.getElementById('itemsBody').addEventListener('click', function (e) {
-    const btn = e.target.closest('.btn-remove-item');
-    if (btn && items.length > 1) {
-      items.splice(Number(btn.dataset.idx), 1);
+    const editBtn = e.target.closest('.btn-edit-item');
+    if (editBtn) {
+      const idx = Number(editBtn.dataset.idx);
+      const it = items[idx];
+      editingIdx = idx;
+      document.getElementById('newItemName').value = it.name || '';
+      document.getElementById('newItemQty').value = it.qty || 1;
+      document.getElementById('newItemPrice').value = it.unit_price || 0;
+      document.getElementById('addItemBtn').innerHTML = '<i data-lucide="check" class="me-1"></i>Update';
+      if (window.lucide) lucide.createIcons();
+      document.getElementById('newItemName').focus();
+      return;
+    }
+
+    const delBtn = e.target.closest('.btn-remove-item');
+    if (delBtn) {
+      const idx = Number(delBtn.dataset.idx);
+      items.splice(idx, 1);
+      if (editingIdx === idx) editingIdx = null;
       renderItems();
     }
   });
 
-  document.getElementById('addItemBtn').addEventListener('click', () => {
-    items.push({ name: '', qty: 1, unit_price: 0 });
-    renderItems();
-    const inputs = document.querySelectorAll('#itemsBody .item-name');
-    if (inputs.length) inputs[inputs.length - 1].focus();
+  document.getElementById('qtnForm').addEventListener('submit', function (e) {
+    if (!items.length) {
+      e.preventDefault();
+      document.getElementById('itemEntryError').textContent = 'Please add at least one line item before saving.';
+      document.getElementById('itemEntryError').classList.remove('d-none');
+      document.getElementById('newItemName').focus();
+    }
   });
 
   document.getElementById('packageSelect')?.addEventListener('change', (e) => {
