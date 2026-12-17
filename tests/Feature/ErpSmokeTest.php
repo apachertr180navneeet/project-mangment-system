@@ -273,4 +273,50 @@ class ErpSmokeTest extends TestCase
             ->assertStatus(200)->assertJson(['success' => true]);
         $this->assertSoftDeleted('projects', ['id' => $projectId]);
     }
+
+    public function test_quotation_convert_creates_milestone_wise_modules(): void
+    {
+        $this->seed();
+        $user = User::where('email', 'navneet@gsgwebsoft.com')->firstOrFail();
+
+        $client = $this->actingAs($user)->postJson('/clients', [
+            'name' => 'Karan Mehta',
+            'company' => 'Mehta Systems',
+            'mobile' => '9822334455',
+        ])->json('client');
+
+        $this->actingAs($user)->post('/quotations', [
+            'quotation_date' => '2026-12-17',
+            'expiry_date' => '2027-01-16',
+            'client_id' => $client['id'],
+            'project_name' => 'Enterprise Suite',
+            'pricing_type' => 'Custom Module Pricing',
+            'item_name' => ['Core CRM', 'Billing Engine'],
+            'item_qty' => [1, 1],
+            'item_price' => [100000, 50000],
+            'gst_enabled' => 1,
+            'gst_percent' => 18,
+            'status' => 'Approved',
+        ])->assertRedirect();
+
+        $qtn = \App\Models\Quotation::latest('id')->first();
+        $this->actingAs($user)->post("/quotations/{$qtn->id}/convert")->assertRedirect();
+
+        $project = \App\Models\Project::where('quotation_id', $qtn->id)->firstOrFail();
+        $this->assertCount(2, $project->milestones);
+        $this->assertCount(2, $project->modules);
+        $this->assertNotNull($project->modules->first()->milestone_id);
+
+        $modId = $project->modules->first()->id;
+        $this->actingAs($user)->patchJson("/modules/{$modId}/status", ['status' => 'In Progress'])
+            ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->getJson('/modules')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'stats', 'total']);
+
+        $this->actingAs($user)->deleteJson("/modules/{$modId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('project_modules', ['id' => $modId]);
+    }
 }

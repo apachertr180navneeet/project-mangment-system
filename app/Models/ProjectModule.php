@@ -16,6 +16,11 @@ class ProjectModule extends Model
         return $this->belongsTo(Project::class);
     }
 
+    public function milestone()
+    {
+        return $this->belongsTo(Milestone::class);
+    }
+
     public function tasks()
     {
         return $this->hasMany(Task::class);

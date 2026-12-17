@@ -15,4 +15,9 @@ class Milestone extends Model
     {
         return $this->belongsTo(Project::class);
     }
+
+    public function modules()
+    {
+        return $this->hasMany(ProjectModule::class);
+    }
 }

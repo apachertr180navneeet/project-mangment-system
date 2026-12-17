@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Master;
+use App\Models\Milestone;
 use App\Models\Project;
+use App\Models\ProjectModule;
 use App\Models\Quotation;
 use App\Support\ErpHelper;
 use Illuminate\Http\JsonResponse;
@@ -212,7 +214,7 @@ class QuotationController extends Controller
         $totals = $quotation->calculateTotals();
 
         $project = Project::create([
-            'code' => 'GSG-P' . str_pad((string) (Project::count() + 1), 2, '0', STR_PAD_LEFT),
+            'code' => 'GSG-P' . str_pad((string) ((Project::withTrashed()->max('id') ?? 0) + 1), 2, '0', STR_PAD_LEFT),
             'name' => $quotation->project_name,
             'client_id' => $quotation->client_id,
             'quotation_id' => $quotation->id,
@@ -227,7 +229,44 @@ class QuotationController extends Controller
             'description' => 'Converted from ' . $quotation->quotation_number,
         ]);
 
-        return redirect()->route('projects.show', $project)->with('success', 'Quotation converted to Project!');
+        // Divide quotation modules into sequential milestones and create ProjectModules
+        $items = $quotation->items ?? [];
+        $count = max(1, count($items));
+        $stepDays = max(1, (int) floor(45 / $count));
+        $msNextId = (Milestone::withTrashed()->max('id') ?? 0) + 1;
+        $modNextId = (ProjectModule::withTrashed()->max('id') ?? 0) + 1;
+
+        foreach ($items as $idx => $item) {
+            $itemName = trim((string) ($item['name'] ?? 'Module ' . ($idx + 1)));
+            $lineAmount = max(0, (int) ($item['qty'] ?? 1) * (float) ($item['unit_price'] ?? 0));
+            $startOffset = $idx * $stepDays;
+            $dueOffset = min(45, ($idx + 1) * $stepDays);
+
+            $milestone = Milestone::create([
+                'code' => 'MS-' . str_pad((string) ($msNextId + $idx), 3, '0', STR_PAD_LEFT),
+                'project_id' => $project->id,
+                'title' => 'Milestone ' . ($idx + 1) . ': ' . $itemName,
+                'due_date' => now()->addDays($dueOffset)->toDateString(),
+                'amount' => $lineAmount,
+                'status' => 'Pending',
+            ]);
+
+            ProjectModule::create([
+                'code' => 'MOD-' . str_pad((string) ($modNextId + $idx), 3, '0', STR_PAD_LEFT),
+                'project_id' => $project->id,
+                'milestone_id' => $milestone->id,
+                'name' => $itemName,
+                'description' => 'Qty: ' . ($item['qty'] ?? 1) . ' • From ' . $quotation->quotation_number,
+                'start_date' => now()->addDays($startOffset)->toDateString(),
+                'deadline' => now()->addDays($dueOffset)->toDateString(),
+                'priority' => 'High',
+                'budget' => $lineAmount,
+                'progress' => 0,
+                'status' => 'Planning',
+            ]);
+        }
+
+        return redirect()->route('projects.show', $project)->with('success', 'Quotation converted to Project with milestone-wise modules!');
     }
 
     private function parseQuotationRequest(Request $request): array

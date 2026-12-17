@@ -2,40 +2,65 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\ProjectModule;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ProjectModuleController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
-        $query = ProjectModule::with('project');
+        $query = ProjectModule::with(['project', 'milestone']);
         if ($pid = $request->get('project_id')) {
             $query->where('project_id', $pid);
         }
-        if ($q = $request->get('q')) {
-            $query->where('name', 'like', "%{$q}%");
+        if ($mid = $request->get('milestone_id')) {
+            $query->where('milestone_id', $mid);
         }
+        if ($status = $request->get('status')) {
+            $query->where('status', $status);
+        }
+        if ($q = $request->get('q')) {
+            $query->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('code', 'like', "%{$q}%"));
+        }
+
         $modules = $query->latest()->paginate(12)->withQueryString();
         $projects = Project::orderBy('name')->get();
+        $milestones = Milestone::with('project')->orderBy('due_date')->get();
+        $stats = [
+            'total' => ProjectModule::count(),
+            'in_progress' => ProjectModule::whereIn('status', ['In Progress', 'Testing', 'Client Review'])->count(),
+            'completed' => ProjectModule::where('status', 'Completed')->count(),
+            'budget' => (float) ProjectModule::sum('budget'),
+        ];
 
-        return view('modules.index', compact('modules', 'projects'));
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'tableHtml' => view('modules.partials.table', compact('modules'))->render(),
+                'stats' => $stats,
+                'total' => $modules->total(),
+            ]);
+        }
+
+        return view('modules.index', compact('modules', 'projects', 'milestones', 'stats'));
     }
 
     public function create(): View
     {
         $projects = Project::orderBy('name')->get();
+        $milestones = Milestone::with('project')->orderBy('due_date')->get();
 
-        return view('modules.form', ['module' => null, 'projects' => $projects]);
+        return view('modules.form', ['module' => null, 'projects' => $projects, 'milestones' => $milestones]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $data['code'] = 'MOD-' . str_pad((string) (ProjectModule::count() + 1), 3, '0', STR_PAD_LEFT);
+        $data['code'] = 'MOD-' . str_pad((string) ((ProjectModule::withTrashed()->max('id') ?? 0) + 1), 3, '0', STR_PAD_LEFT);
         ProjectModule::create($data);
 
         return redirect()->route('modules.index')->with('success', 'Module created.');
@@ -44,8 +69,9 @@ class ProjectModuleController extends Controller
     public function edit(ProjectModule $module): View
     {
         $projects = Project::orderBy('name')->get();
+        $milestones = Milestone::with('project')->orderBy('due_date')->get();
 
-        return view('modules.form', compact('module', 'projects'));
+        return view('modules.form', compact('module', 'projects', 'milestones'));
     }
 
     public function update(Request $request, ProjectModule $module): RedirectResponse
@@ -55,9 +81,33 @@ class ProjectModuleController extends Controller
         return redirect()->route('modules.index')->with('success', 'Module updated.');
     }
 
-    public function destroy(ProjectModule $module): RedirectResponse
+    public function updateStatus(Request $request, ProjectModule $module): JsonResponse
+    {
+        $status = $request->validate([
+            'status' => ['required', 'in:Planning,In Progress,Testing,Client Review,Completed'],
+        ])['status'];
+
+        $module->update([
+            'status' => $status,
+            'progress' => $status === 'Completed' ? 100 : $module->progress,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "{$module->code} marked as {$status}.",
+        ]);
+    }
+
+    public function destroy(Request $request, ProjectModule $module): RedirectResponse|JsonResponse
     {
         $module->delete();
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Module deleted successfully.',
+            ]);
+        }
 
         return redirect()->route('modules.index')->with('success', 'Module deleted.');
     }
@@ -66,7 +116,9 @@ class ProjectModuleController extends Controller
     {
         return $request->validate([
             'project_id' => ['required', 'exists:projects,id'],
+            'milestone_id' => ['nullable', 'exists:milestones,id'],
             'name' => ['required', 'string', 'max:255'],
+            'budget' => ['nullable', 'numeric', 'min:0'],
             'start_date' => ['nullable', 'date'],
             'deadline' => ['nullable', 'date'],
             'priority' => ['required', 'string'],

@@ -52,6 +52,7 @@ Route::middleware('auth')->group(function () {
     Route::get('projects/timeline', [ProjectController::class, 'timeline'])->name('projects.timeline');
     Route::patch('projects/{project}/status', [ProjectController::class, 'updateStatus'])->name('projects.status');
     Route::resource('projects', ProjectController::class);
+    Route::patch('modules/{module}/status', [ProjectModuleController::class, 'updateStatus'])->name('modules.status');
     Route::resource('modules', ProjectModuleController::class)->except(['show']);
 
     Route::get('milestones', [MilestoneController::class, 'index'])->name('milestones.index');
