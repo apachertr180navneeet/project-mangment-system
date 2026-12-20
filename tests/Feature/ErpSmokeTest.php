@@ -303,6 +303,14 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($user)->post("/quotations/{$qtn->id}/convert")->assertRedirect();
 
         $project = \App\Models\Project::where('quotation_id', $qtn->id)->firstOrFail();
+        $this->actingAs($user)->get("/projects/{$project->id}")
+            ->assertStatus(200)
+            ->assertSee($project->code)
+            ->assertSee('Milestone Delivery Roadmap');
+
+        $this->actingAs($user)->get("/modules/create?project_id={$project->id}")
+            ->assertStatus(200)
+            ->assertSee('Module &amp; Milestone Assignment', false);
         $this->assertCount(2, $project->milestones);
         $this->assertCount(2, $project->modules);
         $this->assertNotNull($project->modules->first()->milestone_id);
@@ -318,5 +326,55 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($user)->deleteJson("/modules/{$modId}")
             ->assertStatus(200)->assertJson(['success' => true]);
         $this->assertSoftDeleted('project_modules', ['id' => $modId]);
+    }
+
+    public function test_tasks_ajax_board_move_and_soft_delete(): void
+    {
+        $this->seed();
+        $user = User::where('email', 'navneet@gsgwebsoft.com')->firstOrFail();
+
+        $client = $this->actingAs($user)->postJson('/clients', [
+            'name' => 'Riya Verma',
+            'company' => 'Verma Digital',
+            'mobile' => '9833445566',
+        ])->json('client');
+
+        $this->actingAs($user)->post('/projects', [
+            'name' => 'Mobile App',
+            'client_id' => $client['id'],
+            'expected_delivery' => '2027-02-15',
+            'amount' => 180000,
+            'priority' => 'High',
+            'status' => 'Planning',
+            'progress' => 10,
+        ])->assertRedirect();
+
+        $project = \App\Models\Project::latest('id')->first();
+
+        $this->actingAs($user)->get('/tasks/create')->assertStatus(200)->assertSee('Task &amp; Project Assignment', false);
+
+        $this->actingAs($user)->post('/tasks', [
+            'project_id' => $project->id,
+            'title' => 'Design Onboarding Flow',
+            'est_hours' => 6,
+            'actual_hours' => 0,
+            'priority' => 'High',
+            'status' => 'To Do',
+        ])->assertRedirect();
+
+        $task = \App\Models\Task::latest('id')->first();
+
+        $this->actingAs($user)->get("/tasks/{$task->id}")->assertStatus(200)->assertSee('Subtasks Checklist');
+
+        $this->actingAs($user)->postJson("/tasks/{$task->id}/move", ['status' => 'In Progress'])
+            ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->getJson('/tasks')
+            ->assertStatus(200)
+            ->assertJsonStructure(['boardHtml', 'listHtml', 'stats', 'total']);
+
+        $this->actingAs($user)->deleteJson("/tasks/{$task->id}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('tasks', ['id' => $task->id]);
     }
 }

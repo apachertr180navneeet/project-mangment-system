@@ -14,7 +14,7 @@ class ProjectModuleController extends Controller
 {
     public function index(Request $request): View|JsonResponse
     {
-        $query = ProjectModule::with(['project', 'milestone']);
+        $query = ProjectModule::with(['project', 'milestone'])->withCount('tasks');
         if ($pid = $request->get('project_id')) {
             $query->where('project_id', $pid);
         }
@@ -28,7 +28,11 @@ class ProjectModuleController extends Controller
             $query->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('code', 'like', "%{$q}%"));
         }
 
+        $viewMode = $request->get('view', 'grouped') === 'list' ? 'list' : 'grouped';
+        $allFiltered = (clone $query)->orderBy('milestone_id')->orderBy('id')->get();
+        $groupedModules = $allFiltered->groupBy(fn ($m) => $m->milestone_id ?: 'unassigned');
         $modules = $query->latest()->paginate(12)->withQueryString();
+
         $projects = Project::orderBy('name')->get();
         $milestones = Milestone::with('project')->orderBy('due_date')->get();
         $stats = [
@@ -38,23 +42,35 @@ class ProjectModuleController extends Controller
             'budget' => (float) ProjectModule::sum('budget'),
         ];
 
+        $partial = $viewMode === 'list'
+            ? view('modules.partials.table', compact('modules'))->render()
+            : view('modules.partials.grouped', compact('groupedModules'))->render();
+
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
-                'tableHtml' => view('modules.partials.table', compact('modules'))->render(),
+                'tableHtml' => $partial,
                 'stats' => $stats,
-                'total' => $modules->total(),
+                'total' => $allFiltered->count(),
             ]);
         }
 
-        return view('modules.index', compact('modules', 'projects', 'milestones', 'stats'));
+        return view('modules.index', compact('modules', 'groupedModules', 'viewMode', 'projects', 'milestones', 'stats'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         $projects = Project::orderBy('name')->get();
         $milestones = Milestone::with('project')->orderBy('due_date')->get();
+        $nextCode = 'MOD-' . str_pad((string) ((ProjectModule::withTrashed()->max('id') ?? 0) + 1), 3, '0', STR_PAD_LEFT);
 
-        return view('modules.form', ['module' => null, 'projects' => $projects, 'milestones' => $milestones]);
+        return view('modules.form', [
+            'module' => null,
+            'projects' => $projects,
+            'milestones' => $milestones,
+            'nextCode' => $nextCode,
+            'prefillProjectId' => $request->get('project_id'),
+            'prefillMilestoneId' => $request->get('milestone_id'),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -71,7 +87,12 @@ class ProjectModuleController extends Controller
         $projects = Project::orderBy('name')->get();
         $milestones = Milestone::with('project')->orderBy('due_date')->get();
 
-        return view('modules.form', compact('module', 'projects', 'milestones'));
+        return view('modules.form', [
+            'module' => $module,
+            'projects' => $projects,
+            'milestones' => $milestones,
+            'nextCode' => $module->code,
+        ]);
     }
 
     public function update(Request $request, ProjectModule $module): RedirectResponse

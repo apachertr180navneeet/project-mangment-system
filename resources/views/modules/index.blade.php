@@ -59,23 +59,23 @@
   </div>
 
   <!-- Table Card -->
-  <div class="erp-card">
-    <div class="erp-card-header">
+  <div class="erp-card overflow-hidden">
+    <div class="erp-card-header flex-wrap gap-2">
       <div class="d-flex flex-wrap gap-2 align-items-center">
-        <input type="text" id="filterQ" value="{{ request('q') }}" class="form-control form-control-sm" style="width:200px;" placeholder="Search module, code...">
-        <select id="filterProject" class="form-select form-select-sm" style="width:200px;">
+        <input type="text" id="filterQ" value="{{ request('q') }}" class="form-control form-control-sm" style="width:190px;" placeholder="Search module, code...">
+        <select id="filterProject" class="form-select form-select-sm" style="width:185px;">
           <option value="">All Projects</option>
           @foreach($projects as $p)
             <option value="{{ $p->id }}" {{ request('project_id') == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
           @endforeach
         </select>
-        <select id="filterMilestone" class="form-select form-select-sm" style="width:200px;">
+        <select id="filterMilestone" class="form-select form-select-sm" style="width:185px;">
           <option value="">All Milestones</option>
           @foreach($milestones as $ms)
             <option value="{{ $ms->id }}" {{ request('milestone_id') == $ms->id ? 'selected' : '' }}>{{ $ms->code }} — {{ $ms->title }}</option>
           @endforeach
         </select>
-        <select id="filterStatus" class="form-select form-select-sm" style="width:140px;">
+        <select id="filterStatus" class="form-select form-select-sm" style="width:135px;">
           <option value="">All Status</option>
           @foreach(['Planning','In Progress','Testing','Client Review','Completed'] as $st)
             <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ $st }}</option>
@@ -83,13 +83,27 @@
         </select>
         <button type="button" class="btn btn-sm btn-light border" id="btnResetFilters">Reset</button>
       </div>
-      <div id="tableLoader" class="small text-primary d-none">
-        <span class="spinner-border spinner-border-sm me-1"></span>Updating...
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <div id="tableLoader" class="small text-primary d-none">
+          <span class="spinner-border spinner-border-sm me-1"></span>Updating...
+        </div>
+        <div class="btn-group btn-group-sm" role="group" id="moduleViewToggle">
+          <button type="button" class="btn {{ $viewMode === 'grouped' ? 'btn-primary' : 'btn-outline-secondary' }}" data-view="grouped" title="Milestone View">
+            <i data-lucide="layers" class="me-1"></i>Milestones
+          </button>
+          <button type="button" class="btn {{ $viewMode === 'list' ? 'btn-primary' : 'btn-outline-secondary' }}" data-view="list" title="Table View">
+            <i data-lucide="list" class="me-1"></i>List
+          </button>
+        </div>
       </div>
     </div>
 
     <div id="modulesTableWrap">
-      @include('modules.partials.table', ['modules' => $modules])
+      @if($viewMode === 'list')
+        @include('modules.partials.table', ['modules' => $modules])
+      @else
+        @include('modules.partials.grouped', ['groupedModules' => $groupedModules])
+      @endif
     </div>
   </div>
 @endsection
@@ -99,6 +113,7 @@
 (function () {
   const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
   let currentUrl = "{{ route('modules.index') }}";
+  let activeView = "{{ $viewMode }}";
   let searchTimer = null;
 
   function toast(msg) {
@@ -122,6 +137,7 @@
     if (pid) targetUrl.searchParams.set('project_id', pid); else targetUrl.searchParams.delete('project_id');
     if (mid) targetUrl.searchParams.set('milestone_id', mid); else targetUrl.searchParams.delete('milestone_id');
     if (st) targetUrl.searchParams.set('status', st); else targetUrl.searchParams.delete('status');
+    targetUrl.searchParams.set('view', activeView);
     currentUrl = targetUrl.toString();
 
     const res = await fetch(currentUrl, {
@@ -197,6 +213,17 @@
   ['filterProject', 'filterMilestone', 'filterStatus'].forEach((id) => {
     document.getElementById(id).addEventListener('change', () => reloadModules());
   });
+  document.getElementById('moduleViewToggle').addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-view]');
+    if (!btn) return;
+    activeView = btn.dataset.view;
+    this.querySelectorAll('[data-view]').forEach((b) => {
+      b.classList.toggle('btn-primary', b === btn);
+      b.classList.toggle('btn-outline-secondary', b !== btn);
+    });
+    reloadModules();
+  });
+
   document.getElementById('btnResetFilters').addEventListener('click', () => {
     document.getElementById('filterQ').value = '';
     document.getElementById('filterProject').value = '';

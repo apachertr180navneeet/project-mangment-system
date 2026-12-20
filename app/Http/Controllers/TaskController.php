@@ -5,17 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\ProjectModule;
 use App\Models\Task;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TaskController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
-        $query = Task::with('project');
+        $query = Task::with(['project', 'module']);
         if ($q = $request->get('q')) {
-            $query->where('title', 'like', "%{$q}%")->orWhere('code', 'like', "%{$q}%");
+            $query->where(fn ($w) => $w->where('title', 'like', "%{$q}%")->orWhere('code', 'like', "%{$q}%"));
         }
         if ($pid = $request->get('project_id')) {
             $query->where('project_id', $pid);
@@ -26,22 +27,44 @@ class TaskController extends Controller
         $tasks = $query->latest()->get();
         $projects = Project::orderBy('name')->get();
 
-        return view('tasks.index', compact('tasks', 'projects'));
+        $stats = [
+            'total' => Task::count(),
+            'todo' => Task::where('status', 'To Do')->count(),
+            'active' => Task::whereIn('status', ['In Progress', 'Review'])->count(),
+            'done' => Task::where('status', 'Done')->count(),
+        ];
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'boardHtml' => view('tasks.partials.board', compact('tasks'))->render(),
+                'listHtml' => view('tasks.partials.list', compact('tasks'))->render(),
+                'stats' => $stats,
+                'total' => $tasks->count(),
+            ]);
+        }
+
+        return view('tasks.index', compact('tasks', 'projects', 'stats'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         $projects = Project::orderBy('name')->get();
-        $modules = ProjectModule::all();
-        $nextCode = 'TSK-' . (100 + Task::count() + 1);
+        $modules = ProjectModule::orderBy('name')->get();
+        $nextCode = 'TSK-' . (100 + (Task::withTrashed()->max('id') ?? 0) + 1);
 
-        return view('tasks.form', ['task' => null, 'projects' => $projects, 'modules' => $modules, 'nextCode' => $nextCode]);
+        return view('tasks.form', [
+            'task' => null,
+            'projects' => $projects,
+            'modules' => $modules,
+            'nextCode' => $nextCode,
+            'prefillProjectId' => $request->get('project_id'),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $data['code'] = $request->input('code') ?: ('TSK-' . (100 + Task::count() + 1));
+        $data['code'] = $request->input('code') ?: ('TSK-' . (100 + (Task::withTrashed()->max('id') ?? 0) + 1));
         $data['subtasks'] = [];
         $data['comments'] = [];
         $task = Task::create($data);
@@ -71,16 +94,31 @@ class TaskController extends Controller
         return redirect()->route('tasks.show', $task)->with('success', 'Task updated.');
     }
 
-    public function destroy(Task $task): RedirectResponse
+    public function destroy(Request $request, Task $task): RedirectResponse|JsonResponse
     {
         $task->delete();
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Task deleted successfully.',
+            ]);
+        }
 
         return redirect()->route('tasks.index')->with('success', 'Task deleted.');
     }
 
-    public function move(Request $request, Task $task): RedirectResponse
+    public function move(Request $request, Task $task): RedirectResponse|JsonResponse
     {
-        $task->update(['status' => $request->validate(['status' => 'required|string'])['status']]);
+        $status = $request->validate(['status' => 'required|in:To Do,In Progress,Review,Done'])['status'];
+        $task->update(['status' => $status]);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => "{$task->code} moved to {$status}.",
+            ]);
+        }
 
         return back()->with('success', 'Task status updated.');
     }

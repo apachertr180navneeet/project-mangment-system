@@ -64,7 +64,7 @@ class ProjectController extends Controller
 
     public function show(Project $project): View
     {
-        $project->load(['client', 'modules', 'tasks', 'milestones', 'payments', 'expenses']);
+        $project->load(['client', 'quotation', 'modules.milestone', 'tasks', 'milestones', 'payments', 'expenses']);
         $fin = $project->financials();
 
         return view('projects.show', compact('project', 'fin'));
