@@ -141,7 +141,7 @@
                                 <option value="">-- Custom Message --</option>
                                 @foreach($templates as $t)
                                     <option value="{{ $t->name }}" data-body="{{ $t->body }}">
-                                        {{ $t->name }} ({{ $t->category }})
+                                        {{ $t->name }} ({{ $t->code }})
                                     </option>
                                 @endforeach
                             </select>

@@ -2,8 +2,8 @@
     <table class="table table-hover align-middle mb-0">
         <thead>
             <tr>
+                <th>Code</th>
                 <th>Template Name</th>
-                <th>Category</th>
                 <th>Message Preview</th>
                 <th class="text-end" style="width: 140px;">Actions</th>
             </tr>
@@ -12,11 +12,11 @@
             @forelse($templates as $t)
                 <tr>
                     <td>
-                        <div class="fw-semibold text-dark">{{ $t->name }}</div>
-                        <div class="text-muted" style="font-size: 11px;">Updated {{ $t->updated_at?->diffForHumans() ?? 'recently' }}</div>
+                        <span class="badge bg-soft-primary text-primary font-monospace">{{ $t->code }}</span>
                     </td>
                     <td>
-                        <span class="badge bg-soft-primary text-primary">{{ $t->category }}</span>
+                        <div class="fw-semibold text-dark">{{ $t->name }}</div>
+                        <div class="text-muted" style="font-size: 11px;">Updated {{ $t->updated_at?->diffForHumans() ?? 'recently' }}</div>
                     </td>
                     <td>
                         <div class="text-secondary small" style="max-width: 520px; white-space: pre-line;">{{ $t->body }}</div>
@@ -27,7 +27,7 @@
                                     class="btn btn-sm btn-light border btn-edit-tpl"
                                     data-id="{{ $t->id }}"
                                     data-name="{{ $t->name }}"
-                                    data-category="{{ $t->category }}"
+                                    data-code="{{ $t->code }}"
                                     data-body="{{ $t->body }}"
                                     data-url="{{ route('whatsapp.templates.update', $t) }}"
                                     title="Edit Template">

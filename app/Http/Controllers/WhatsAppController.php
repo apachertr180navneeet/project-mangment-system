@@ -98,7 +98,7 @@ class WhatsAppController extends Controller
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('category', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%")
                     ->orWhere('body', 'like', "%{$search}%");
             });
         }
@@ -106,8 +106,8 @@ class WhatsAppController extends Controller
         $templates = $query->get();
         $stats = [
             'total' => WhatsappTemplate::count(),
-            'categories' => WhatsappTemplate::distinct('category')->count('category'),
             'used_count' => WhatsappLog::count(),
+            'clients_reached' => WhatsappLog::distinct('client_id')->count('client_id'),
         ];
 
         if ($request->ajax() || $request->wantsJson()) {
@@ -124,9 +124,14 @@ class WhatsAppController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:100'],
+            'code' => ['nullable', 'string', 'max:50'],
             'body' => ['required', 'string'],
         ]);
+
+        if (empty($data['code'])) {
+            $nextId = (WhatsappTemplate::withTrashed()->max('id') ?? 0) + 1;
+            $data['code'] = 'WA-' . str_pad((string) $nextId, 3, '0', STR_PAD_LEFT);
+        }
 
         $template = WhatsappTemplate::create($data);
 
@@ -144,9 +149,13 @@ class WhatsAppController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:100'],
+            'code' => ['nullable', 'string', 'max:50'],
             'body' => ['required', 'string'],
         ]);
+
+        if (empty($data['code'])) {
+            unset($data['code']);
+        }
 
         $template->update($data);
 

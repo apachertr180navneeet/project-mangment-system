@@ -40,11 +40,11 @@
         <div class="kpi-card">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="kpi-label">Categories</div>
-                    <div class="kpi-value" id="statTplCategories">{{ $stats['categories'] }}</div>
+                    <div class="kpi-label">Clients Reached</div>
+                    <div class="kpi-value" id="statTplClients">{{ $stats['clients_reached'] }}</div>
                 </div>
                 <div class="kpi-icon bg-soft-info text-info">
-                    <i data-lucide="tag" style="width: 18px; height: 18px;"></i>
+                    <i data-lucide="users" style="width: 18px; height: 18px;"></i>
                 </div>
             </div>
         </div>
@@ -97,19 +97,13 @@
             <div class="modal-body">
                 <div class="modal-section-title">Template Details</div>
                 <div class="row g-3 mb-3">
-                    <div class="col-md-7">
+                    <div class="col-md-8">
                         <label class="form-label small fw-semibold">Template Name <span class="text-danger">*</span></label>
                         <input type="text" name="name" id="tplName" class="form-control" placeholder="e.g. Weekly Project Progress" required>
                     </div>
-                    <div class="col-md-5">
-                        <label class="form-label small fw-semibold">Category <span class="text-danger">*</span></label>
-                        <select name="category" id="tplCategory" class="form-select" required>
-                            <option value="Project Update">Project Update</option>
-                            <option value="Payment Reminder">Payment Reminder</option>
-                            <option value="Quotation Follow-up">Quotation Follow-up</option>
-                            <option value="Delivery Notice">Delivery Notice</option>
-                            <option value="General">General</option>
-                        </select>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Template Code</label>
+                        <input type="text" name="code" id="tplCode" class="form-control font-monospace" placeholder="Auto (e.g. WA-001)">
                     </div>
                 </div>
 
@@ -143,7 +137,7 @@ $(function () {
             $('#tplTableContainer').html(res.tableHtml);
             if (res.stats) {
                 $('#statTplTotal').text(res.stats.total);
-                $('#statTplCategories').text(res.stats.categories);
+                $('#statTplClients').text(res.stats.clients_reached);
                 $('#statTplUsed').text(res.stats.used_count);
             }
             if (window.lucide) lucide.createIcons();
@@ -160,7 +154,7 @@ $(function () {
         $('#tplForm').attr('action', storeUrl);
         $('#tplMethod').val('POST');
         $('#tplName').val('');
-        $('#tplCategory').val('Project Update');
+        $('#tplCode').val('');
         $('#tplBody').val('');
         $('#tplForm').validate().resetForm();
         $('#tplForm .is-invalid').removeClass('is-invalid');
@@ -173,7 +167,7 @@ $(function () {
         $('#tplForm').attr('action', $btn.data('url'));
         $('#tplMethod').val('PUT');
         $('#tplName').val($btn.data('name'));
-        $('#tplCategory').val($btn.data('category'));
+        $('#tplCode').val($btn.data('code'));
         $('#tplBody').val($btn.data('body'));
         $('#tplForm').validate().resetForm();
         $('#tplForm .is-invalid').removeClass('is-invalid');
@@ -192,12 +186,10 @@ $(function () {
     $('#tplForm').validate({
         rules: {
             name: { required: true, maxlength: 255 },
-            category: { required: true },
             body: { required: true }
         },
         messages: {
             name: 'Please enter a template name.',
-            category: 'Please choose a category.',
             body: 'Message body is required.'
         },
         submitHandler: function (form) {

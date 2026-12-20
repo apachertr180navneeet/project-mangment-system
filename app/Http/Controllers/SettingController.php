@@ -6,6 +6,7 @@ use App\Models\CompanySetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
 
 class SettingController extends Controller
@@ -29,17 +30,31 @@ class SettingController extends Controller
             'website' => ['nullable', 'string', 'max:255'],
             'signatory_name' => ['nullable', 'string', 'max:255'],
             'logo' => ['nullable', 'image', 'max:2048'],
+            'remove_logo' => ['nullable', 'boolean'],
         ]);
 
         $setting = CompanySetting::first() ?? new CompanySetting();
 
+        if ($request->boolean('remove_logo') && $setting->logo_path) {
+            $oldPath = public_path($setting->logo_path);
+            if (File::exists($oldPath)) {
+                File::delete($oldPath);
+            }
+            $data['logo_path'] = null;
+        }
+
         if ($request->hasFile('logo')) {
             $file = $request->file('logo');
+            $dir = public_path('uploads/branding');
+            if (!File::isDirectory($dir)) {
+                File::makeDirectory($dir, 0755, true);
+            }
             $filename = 'company-logo-' . time() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('uploads/branding'), $filename);
+            $file->move($dir, $filename);
             $data['logo_path'] = 'uploads/branding/' . $filename;
         }
-        unset($data['logo']);
+
+        unset($data['logo'], $data['remove_logo']);
 
         $setting->fill($data)->save();
 
@@ -48,6 +63,7 @@ class SettingController extends Controller
                 'success' => true,
                 'message' => 'Company settings saved.',
                 'setting' => $setting,
+                'logo_url' => $setting->logo_path ? asset($setting->logo_path) : null,
             ]);
         }
 

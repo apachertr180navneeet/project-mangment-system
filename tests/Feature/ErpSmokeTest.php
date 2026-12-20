@@ -570,4 +570,252 @@ class ErpSmokeTest extends TestCase
             ->assertStatus(200)->assertJson(['success' => true]);
         $this->assertSoftDeleted('expenses', ['id' => $expense->id]);
     }
+
+    public function test_communication_whatsapp_and_reminders_ajax_crud_and_soft_delete(): void
+    {
+        $user = User::factory()->create();
+        $client = \App\Models\Client::create([
+            'code' => 'CL-COMM-1',
+            'company' => 'Comm Client Co',
+            'contact_person' => 'Rohan Mehta',
+            'name' => 'Rohan Mehta',
+            'mobile' => '9876543210',
+            'whatsapp' => '9876543210',
+            'status' => 'Active',
+        ]);
+
+        // WhatsApp Center & Templates CRUD
+        $this->actingAs($user)->get('/whatsapp')->assertStatus(200)->assertSee('WhatsApp Communication Center');
+        $this->actingAs($user)->get('/whatsapp/templates')->assertStatus(200)->assertSee('WhatsApp Message Templates');
+
+        $this->actingAs($user)->postJson('/whatsapp/templates', [
+            'name' => 'Weekly Status',
+            'body' => 'Hi {client_name}, {project_name} is {project_progress}% complete.',
+        ])->assertStatus(200)->assertJsonStructure(['message', 'template']);
+
+        $template = \App\Models\WhatsappTemplate::latest('id')->first();
+
+        $this->actingAs($user)->putJson("/whatsapp/templates/{$template->id}", [
+            'name' => 'Weekly Status v2',
+            'body' => 'Hello {client_name}, progress is {project_progress}%.',
+        ])->assertStatus(200)->assertJsonStructure(['message', 'template']);
+
+        $this->actingAs($user)->getJson('/whatsapp/templates?q=Weekly')
+            ->assertStatus(200)->assertJsonStructure(['tableHtml', 'stats']);
+
+        $this->actingAs($user)->postJson('/whatsapp/log', [
+            'client_id' => $client->id,
+            'template_name' => 'Weekly Status v2',
+            'message' => 'Hello Comm Client Co, progress is 50%.',
+        ])->assertStatus(200)->assertJsonStructure(['message', 'log']);
+
+        $log = \App\Models\WhatsappLog::latest('id')->first();
+
+        $this->actingAs($user)->getJson('/whatsapp?q=Weekly')
+            ->assertStatus(200)->assertJsonStructure(['logsHtml', 'stats']);
+
+        $this->actingAs($user)->deleteJson("/whatsapp/log/{$log->id}")->assertStatus(200);
+        $this->assertSoftDeleted('whatsapp_logs', ['id' => $log->id]);
+
+        $this->actingAs($user)->deleteJson("/whatsapp/templates/{$template->id}")->assertStatus(200);
+        $this->assertSoftDeleted('whatsapp_templates', ['id' => $template->id]);
+
+        // Reminders CRUD
+        $this->actingAs($user)->get('/reminders')->assertStatus(200)->assertSee('Reminders & Follow-up Alerts');
+
+        $this->actingAs($user)->postJson('/reminders', [
+            'title' => 'Follow up on invoice',
+            'category' => 'Payment Follow-up',
+            'due_date' => now()->toDateString(),
+            'due_time' => '11:00 AM',
+            'related' => 'Comm Client Co',
+        ])->assertStatus(200)->assertJsonStructure(['message', 'reminder']);
+
+        $reminder = \App\Models\Reminder::latest('id')->first();
+
+        $this->actingAs($user)->putJson("/reminders/{$reminder->id}", [
+            'title' => 'Follow up on invoice #101',
+            'category' => 'Payment Follow-up',
+            'due_date' => now()->toDateString(),
+            'due_time' => '03:00 PM',
+            'related' => 'Comm Client Co',
+        ])->assertStatus(200)->assertJsonStructure(['message', 'reminder']);
+
+        $this->actingAs($user)->postJson("/reminders/{$reminder->id}/complete")->assertStatus(200);
+
+        $this->actingAs($user)->getJson('/reminders?filter=completed')
+            ->assertStatus(200)->assertJsonStructure(['tableHtml', 'counts']);
+
+        $this->actingAs($user)->deleteJson("/reminders/{$reminder->id}")->assertStatus(200);
+        $this->assertSoftDeleted('reminders', ['id' => $reminder->id]);
+    }
+
+    public function test_company_settings_page_and_ajax_update(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/settings')
+            ->assertStatus(200)
+            ->assertSee('Workspace & Company Settings');
+
+        $this->actingAs($user)->postJson('/settings', [
+            'company_name' => 'GSG WebSoft Pvt Ltd',
+            'tagline' => 'Enterprise SaaS & Mobile Engineering',
+            'address' => 'Ahmedabad, Gujarat 380015',
+            'gstin' => '24AABCG4521K1Z8',
+            'email' => 'hello@gsgwebsoft.com',
+            'phone' => '+91 9876543210',
+            'website' => 'www.gsgwebsoft.com',
+            'signatory_name' => 'Navneet Gehlot',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('company_settings', [
+            'company_name' => 'GSG WebSoft Pvt Ltd',
+            'gstin' => '24AABCG4521K1Z8',
+        ]);
+    }
+
+    public function test_reports_business_projects_and_financial_pages_and_ajax(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/reports/business')
+            ->assertStatus(200)
+            ->assertSee('Business & Sales Analytics');
+
+        $this->actingAs($user)->get('/reports/projects')
+            ->assertStatus(200)
+            ->assertSee('Project Delivery & Task Progress');
+
+        $this->actingAs($user)->getJson('/reports/projects?q=test')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'stats']);
+
+        $this->actingAs($user)->get('/reports/financial')
+            ->assertStatus(200)
+            ->assertSee('Financial & Profitability Report');
+
+        $this->actingAs($user)->getJson('/reports/financial?q=test')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'totals']);
+    }
+
+    public function test_clients_and_all_modules_add_and_edit_pages_work(): void
+    {
+        $user = User::factory()->create();
+
+        // 1. Clients Create + AJAX Store + Edit + AJAX Update + Soft Delete
+        $this->actingAs($user)->get('/clients/create')
+            ->assertStatus(200)
+            ->assertSee('Add New Client')
+            ->assertSee('Client Profile Preview');
+
+        $this->actingAs($user)->postJson('/clients', [
+            'company' => 'Client Form Test Co',
+            'name' => 'Aman Verma',
+            'contact_person' => 'Aman Verma',
+            'mobile' => '9876543210',
+            'email' => 'aman@clienttest.com',
+            'gstin' => '24AABCG4521K1Z8',
+            'type' => 'Enterprise',
+            'status' => 'Active',
+            'address' => 'Ahmedabad, Gujarat',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $client = \App\Models\Client::latest('id')->first();
+
+        $this->actingAs($user)->get("/clients/{$client->id}/edit")
+            ->assertStatus(200)
+            ->assertSee('Edit Client: Client Form Test Co');
+
+        $this->actingAs($user)->putJson("/clients/{$client->id}", [
+            'company' => 'Client Form Updated Co',
+            'name' => 'Aman Verma',
+            'contact_person' => 'Aman Verma',
+            'mobile' => '9876543211',
+            'status' => 'Active',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        // 2. Verify Create & Edit GET pages across all other resource modules
+        $lead = \App\Models\Lead::create([
+            'lead_code' => 'LD-ALL-1',
+            'lead_date' => '2026-12-20',
+            'client_name' => 'Lead Check',
+            'company' => 'Lead Check Co',
+            'mobile' => '9998887776',
+            'status' => 'New',
+        ]);
+        $quotation = \App\Models\Quotation::create([
+            'quotation_number' => 'QTN-ALL-1',
+            'client_id' => $client->id,
+            'project_name' => 'All Module Check',
+            'quotation_date' => '2026-12-20',
+            'expiry_date' => '2027-01-20',
+            'items' => [['name' => 'Core', 'qty' => 1, 'unit_price' => 10000]],
+            'gst_percent' => 18,
+            'status' => 'Draft',
+        ]);
+        $project = \App\Models\Project::create([
+            'code' => 'PRJ-ALL-1',
+            'client_id' => $client->id,
+            'name' => 'All Module Project',
+            'status' => 'In Progress',
+            'progress' => 20,
+        ]);
+        $module = \App\Models\ProjectModule::create([
+            'code' => 'MOD-ALL-1',
+            'project_id' => $project->id,
+            'name' => 'Auth Module',
+            'status' => 'In Progress',
+        ]);
+        $task = \App\Models\Task::create([
+            'code' => 'TSK-ALL-1',
+            'project_id' => $project->id,
+            'project_module_id' => $module->id,
+            'title' => 'Build Login',
+            'status' => 'Todo',
+            'priority' => 'Medium',
+        ]);
+        $payment = \App\Models\Payment::create([
+            'code' => 'PAY-ALL-1',
+            'project_id' => $project->id,
+            'client_id' => $client->id,
+            'amount' => 10000,
+            'payment_date' => '2026-12-20',
+            'mode' => 'UPI',
+            'status' => 'Confirmed',
+        ]);
+        $invoice = \App\Models\Invoice::create([
+            'invoice_number' => 'INV-ALL-1',
+            'project_id' => $project->id,
+            'client_id' => $client->id,
+            'items' => [['name' => 'Core', 'qty' => 1, 'unit_price' => 10000]],
+            'gst_percent' => 18,
+            'invoice_date' => '2026-12-20',
+            'due_date' => '2026-12-30',
+        ]);
+        $expense = \App\Models\Expense::create([
+            'code' => 'EXP-ALL-1',
+            'project_id' => $project->id,
+            'category' => 'Hosting',
+            'description' => 'VPS',
+            'amount' => 1500,
+            'expense_date' => '2026-12-20',
+            'mode' => 'UPI',
+            'status' => 'Approved',
+        ]);
+
+        foreach ([
+            '/leads/create', "/leads/{$lead->id}/edit",
+            '/quotations/create', "/quotations/{$quotation->id}/edit",
+            '/projects/create', "/projects/{$project->id}/edit",
+            '/modules/create', "/modules/{$module->id}/edit",
+            '/tasks/create', "/tasks/{$task->id}/edit",
+            '/payments/create', "/payments/{$payment->id}/edit",
+            '/invoices/create', "/invoices/{$invoice->id}/edit",
+            '/expenses/create', "/expenses/{$expense->id}/edit",
+        ] as $url) {
+            $this->actingAs($user)->get($url)->assertStatus(200);
+        }
+    }
 }

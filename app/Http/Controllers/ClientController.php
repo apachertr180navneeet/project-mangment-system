@@ -44,9 +44,10 @@ class ClientController extends Controller
 
     public function create(): View
     {
-        $nextCode = 'GSG-C' . str_pad((string) (Client::count() + 1), 2, '0', STR_PAD_LEFT);
+        $nextCode = 'GSG-C' . str_pad((string) ((Client::withTrashed()->max('id') ?? 0) + 1), 2, '0', STR_PAD_LEFT);
+        $clientTypes = $this->clientTypes();
 
-        return view('clients.form', ['client' => null, 'nextCode' => $nextCode]);
+        return view('clients.form', ['client' => null, 'nextCode' => $nextCode, 'clientTypes' => $clientTypes]);
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse
@@ -65,6 +66,7 @@ class ClientController extends Controller
                 'success' => true,
                 'message' => 'Client added successfully.',
                 'client' => $client,
+                'redirect' => route('clients.show', $client),
             ]);
         }
 
@@ -80,14 +82,44 @@ class ClientController extends Controller
 
     public function edit(Client $client): View
     {
-        return view('clients.form', ['client' => $client, 'nextCode' => $client->code]);
+        $clientTypes = $this->clientTypes();
+
+        return view('clients.form', ['client' => $client, 'nextCode' => $client->code, 'clientTypes' => $clientTypes]);
     }
 
-    public function update(Request $request, Client $client): RedirectResponse
+    public function update(Request $request, Client $client): RedirectResponse|JsonResponse
     {
-        $client->update($this->validated($request));
+        $data = $this->validated($request);
+        $data['contact_person'] = ! empty($data['contact_person']) ? $data['contact_person'] : $data['name'];
+        $data['type'] = ! empty($data['type']) ? $data['type'] : ($client->type ?: 'Enterprise');
+        $data['status'] = ! empty($data['status']) ? $data['status'] : ($client->status ?: 'Active');
+        $data['whatsapp'] = ! empty($data['whatsapp']) ? $data['whatsapp'] : ('91' . preg_replace('/\D+/', '', $data['mobile']));
+
+        $client->update($data);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Client updated successfully.',
+                'client' => $client,
+                'redirect' => route('clients.show', $client),
+            ]);
+        }
 
         return redirect()->route('clients.show', $client)->with('success', 'Client updated successfully.');
+    }
+
+    private function clientTypes(): array
+    {
+        $defaults = ['Enterprise', 'Manufacturing', 'Education', 'Retail & E-Commerce', 'Healthcare', 'Logistics', 'Real Estate', 'IT & SaaS', 'NGO / Enterprise'];
+        if (class_exists(\App\Models\Master::class)) {
+            $masterTypes = \App\Models\Master::where('type', 'industry')->orderBy('name')->pluck('name')->all();
+            if (! empty($masterTypes)) {
+                return array_values(array_unique(array_merge($masterTypes, $defaults)));
+            }
+        }
+
+        return $defaults;
     }
 
     public function updateStatus(Request $request, Client $client): JsonResponse
