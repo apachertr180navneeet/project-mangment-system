@@ -61,6 +61,11 @@ class Project extends Model
         return $this->hasMany(ProjectFeedback::class);
     }
 
+    public function addons()
+    {
+        return $this->hasMany(ProjectAddon::class);
+    }
+
     public function financials(): array
     {
         $total = (float) $this->amount;

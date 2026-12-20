@@ -91,7 +91,12 @@
                   <tr>
                     <td><span class="fw-semibold text-primary font-monospace">{{ $m->code }}</span></td>
                     <td>
-                      <div class="fw-medium text-dark">{{ $m->name }}</div>
+                      <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="fw-medium text-dark">{{ $m->name }}</span>
+                        @if($m->is_addon)
+                          <span class="badge bg-soft-warning text-warning">Add-on</span>
+                        @endif
+                      </div>
                       @if($m->description)
                         <div class="small text-muted text-truncate" style="max-width:260px;">{{ $m->description }}</div>
                       @endif

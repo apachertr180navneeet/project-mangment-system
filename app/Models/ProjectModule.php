@@ -11,6 +11,10 @@ class ProjectModule extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'is_addon' => 'boolean',
+    ];
+
     public function project()
     {
         return $this->belongsTo(Project::class);

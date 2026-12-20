@@ -29,7 +29,7 @@
     </div>
 
     <!-- Project Management Expandable Group -->
-    @php $prjOpen = request()->routeIs('projects.*', 'modules.*', 'tasks.*', 'milestones.*', 'testing.*', 'feedback.*'); @endphp
+    @php $prjOpen = request()->routeIs('projects.*', 'modules.*', 'tasks.*', 'milestones.*', 'testing.*', 'feedback.*', 'addons.*'); @endphp
     <div class="erp-nav-section">Delivery</div>
     <a class="erp-nav-link {{ $prjOpen ? 'active' : '' }}" data-bs-toggle="collapse" href="#menuProjects" role="button" aria-expanded="{{ $prjOpen ? 'true' : 'false' }}">
       <span class="erp-nav-link-inner"><i data-lucide="folder-kanban"></i><span>Project Delivery</span></span>
@@ -41,6 +41,7 @@
       <a href="{{ route('tasks.index') }}" class="erp-nav-link {{ request()->routeIs('tasks.*') ? 'active' : '' }}"><span>Tasks &amp; Subtasks</span></a>
       <a href="{{ route('milestones.index') }}" class="erp-nav-link {{ request()->routeIs('milestones.*') ? 'active' : '' }}"><span>Milestones</span></a>
       <a href="{{ route('projects.timeline') }}" class="erp-nav-link {{ request()->routeIs('projects.timeline') ? 'active' : '' }}"><span>Timeline</span></a>
+      <a href="{{ route('addons.index') }}" class="erp-nav-link {{ request()->routeIs('addons.*') ? 'active' : '' }}"><span>Project Add-ons</span></a>
       <a href="{{ route('testing.index') }}" class="erp-nav-link {{ request()->routeIs('testing.*') ? 'active' : '' }}"><span>QA &amp; Testing</span></a>
       <a href="{{ route('feedback.index') }}" class="erp-nav-link {{ request()->routeIs('feedback.*') ? 'active' : '' }}"><span>Client Feedback</span></a>
     </div>

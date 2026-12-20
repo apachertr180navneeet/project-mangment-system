@@ -36,6 +36,7 @@ class ErpSmokeTest extends TestCase
             '/tasks',
             '/testing',
             '/feedback',
+            '/addons',
             '/payments',
             '/payments/outstanding',
             '/invoices',
@@ -252,6 +253,8 @@ class ErpSmokeTest extends TestCase
             'mobile' => '9876543210',
         ])->json('client');
 
+        $this->actingAs($user)->get('/projects/create')->assertStatus(200)->assertSee('Create New Project');
+
         $this->actingAs($user)->post('/projects', [
             'name' => 'SaaS CRM Rollout',
             'client_id' => $client['id'],
@@ -263,6 +266,8 @@ class ErpSmokeTest extends TestCase
         ])->assertRedirect();
 
         $projectId = \App\Models\Project::first()->id;
+
+        $this->actingAs($user)->get("/projects/{$projectId}/edit")->assertStatus(200)->assertSee('Edit Project');
 
         $this->actingAs($user)->patchJson("/projects/{$projectId}/status", ['status' => 'In Progress'])
             ->assertStatus(200)->assertJson(['success' => true]);
@@ -427,5 +432,142 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($user)->deleteJson("/feedback/{$fbId}")
             ->assertStatus(200)->assertJson(['success' => true]);
         $this->assertSoftDeleted('project_feedbacks', ['id' => $fbId]);
+
+        $addonRes = $this->actingAs($user)->postJson('/addons', [
+            'project_id' => $project->id,
+            'title' => 'WhatsApp Bot Add-on',
+            'amount' => 25000,
+            'extra_days' => 5,
+            'addon_date' => '2026-12-20',
+            'status' => 'Approved',
+            'add_to_modules' => 1,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $project->refresh();
+        $this->assertEquals(205000.0, (float) $project->amount);
+        $this->assertEquals('2027-02-20', $project->expected_delivery);
+        $this->assertTrue((bool) $addonRes->json('addon.module.is_addon'));
+
+        $addonId = $addonRes->json('addon.id');
+        $this->actingAs($user)->deleteJson("/addons/{$addonId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('project_addons', ['id' => $addonId]);
+    }
+
+    public function test_payments_list_add_edit_status_and_soft_delete(): void
+    {
+        $this->seed();
+        $user = User::where('email', 'navneet@gsgwebsoft.com')->firstOrFail();
+
+        $client = $this->actingAs($user)->postJson('/clients', [
+            'name' => 'Suresh Nair',
+            'company' => 'Nair Systems',
+            'mobile' => '9844556677',
+        ])->json('client');
+
+        $this->actingAs($user)->post('/projects', [
+            'name' => 'Billing Suite',
+            'client_id' => $client['id'],
+            'expected_delivery' => '2027-03-01',
+            'amount' => 100000,
+            'priority' => 'High',
+            'status' => 'Planning',
+            'progress' => 10,
+        ])->assertRedirect();
+
+        $project = \App\Models\Project::latest('id')->first();
+
+        $this->actingAs($user)->get('/payments/create')->assertStatus(200)->assertSee('Record Payment');
+
+        $this->actingAs($user)->post('/payments', [
+            'project_id' => $project->id,
+            'amount' => 40000,
+            'payment_date' => '2026-12-20',
+            'mode' => 'UPI',
+            'reference' => 'UPI-998877',
+            'status' => 'Confirmed',
+        ])->assertRedirect();
+
+        $payment = \App\Models\Payment::latest('id')->first();
+
+        $this->actingAs($user)->get("/payments/{$payment->id}/edit")->assertStatus(200)->assertSee('Edit Payment');
+
+        $this->actingAs($user)->put("/payments/{$payment->id}", [
+            'project_id' => $project->id,
+            'amount' => 45000,
+            'payment_date' => '2026-12-20',
+            'mode' => 'Bank Transfer',
+            'reference' => 'NEFT-112233',
+            'status' => 'Confirmed',
+        ])->assertRedirect();
+
+        $this->actingAs($user)->patchJson("/payments/{$payment->id}/status", ['status' => 'Pending'])
+            ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->getJson('/payments')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'stats', 'total']);
+
+        $this->actingAs($user)->deleteJson("/payments/{$payment->id}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('payments', ['id' => $payment->id]);
+
+        $this->actingAs($user)->get('/invoices/create')->assertStatus(200)->assertSee('Create Tax Invoice');
+
+        $this->actingAs($user)->post('/invoices', [
+            'client_id' => $client['id'],
+            'project_id' => $project->id,
+            'invoice_date' => '2026-12-20',
+            'due_date' => '2027-01-05',
+            'item_name' => ['Phase 1 Delivery'],
+            'item_qty' => [1],
+            'item_price' => [50000],
+            'gst_enabled' => 1,
+            'gst_percent' => 18,
+            'payment_status' => 'Unpaid',
+        ])->assertRedirect();
+
+        $invoice = \App\Models\Invoice::latest('id')->first();
+
+        $this->actingAs($user)->get("/invoices/{$invoice->id}/edit")->assertStatus(200)->assertSee('Edit Invoice');
+        $this->actingAs($user)->get("/invoices/{$invoice->id}/preview")->assertStatus(200)->assertSee('TAX INVOICE');
+
+        $this->actingAs($user)->patchJson("/invoices/{$invoice->id}/status", ['payment_status' => 'Paid'])
+            ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->getJson('/invoices')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'stats', 'total']);
+
+        $this->actingAs($user)->deleteJson("/invoices/{$invoice->id}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('invoices', ['id' => $invoice->id]);
+
+        $this->actingAs($user)->get('/expenses/create')->assertStatus(200)->assertSee('Record Expense');
+
+        $this->actingAs($user)->post('/expenses', [
+            'project_id' => $project->id,
+            'category' => 'Cloud Hosting & Domain',
+            'description' => 'AWS EC2 Server',
+            'amount' => 4500,
+            'expense_date' => '2026-12-20',
+            'mode' => 'UPI',
+            'status' => 'Approved',
+        ])->assertRedirect();
+
+        $expense = \App\Models\Expense::latest('id')->first();
+
+        $this->actingAs($user)->get("/expenses/{$expense->id}/edit")->assertStatus(200)->assertSee('Edit Expense');
+
+        $this->actingAs($user)->patchJson("/expenses/{$expense->id}/status", ['status' => 'Pending'])
+            ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($user)->getJson('/expenses')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'stats', 'total']);
+
+        $this->actingAs($user)->deleteJson("/expenses/{$expense->id}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('expenses', ['id' => $expense->id]);
     }
 }

@@ -141,6 +141,11 @@
               </button>
             </li>
             <li class="nav-item">
+              <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tAddons">
+                Add-ons <span class="badge bg-light text-dark border ms-1">{{ $project->addons->count() }}</span>
+              </button>
+            </li>
+            <li class="nav-item">
               <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tTesting">
                 QA &amp; Testing <span class="badge bg-light text-dark border ms-1">{{ $project->tests->count() }}</span>
               </button>
@@ -234,7 +239,12 @@
                   @forelse($project->modules as $m)
                     <tr>
                       <td><span class="fw-semibold text-primary font-monospace">{{ $m->code }}</span></td>
-                      <td class="fw-medium text-dark">{{ $m->name }}</td>
+                      <td class="fw-medium text-dark">
+                        {{ $m->name }}
+                        @if($m->is_addon)
+                          <span class="badge bg-soft-warning text-warning ms-1">Add-on</span>
+                        @endif
+                      </td>
                       <td>
                         @if($m->milestone)
                           <span class="badge bg-soft-info text-info">{{ $m->milestone->code }}</span>
@@ -379,6 +389,53 @@
                     </tr>
                   @empty
                     <tr><td colspan="4" class="text-center text-muted py-4">No expenses logged yet.</td></tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Add-ons Tab -->
+          <div class="tab-pane fade" id="tAddons">
+            <div class="p-3 border-bottom bg-light d-flex justify-content-between align-items-center">
+              <span class="small text-muted">Project add-ons, pricing additions, and timeline extensions</span>
+              <a href="{{ route('addons.index', ['project_id' => $project->id]) }}" class="btn btn-sm btn-primary">
+                <i data-lucide="plus" class="me-1"></i>Add / Manage Add-ons
+              </a>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-erp mb-0">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Add-on Feature</th>
+                    <th>Timeline Ext.</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse($project->addons as $ad)
+                    <tr>
+                      <td class="fw-semibold text-primary font-monospace">{{ $ad->code }}</td>
+                      <td>
+                        <div class="fw-medium text-dark">{{ $ad->title }}</div>
+                        @if($ad->module)
+                          <span class="badge bg-soft-warning text-warning">Module: {{ $ad->module->code }}</span>
+                        @endif
+                      </td>
+                      <td>
+                        @if($ad->extra_days > 0)
+                          <span class="badge bg-soft-info text-info">+{{ $ad->extra_days }} days</span>
+                        @else
+                          <span class="small text-muted">—</span>
+                        @endif
+                      </td>
+                      <td class="fw-semibold text-dark">{{ ErpHelper::inr($ad->amount) }}</td>
+                      <td>{!! ErpHelper::badge($ad->status) !!}</td>
+                    </tr>
+                  @empty
+                    <tr><td colspan="5" class="text-center text-muted py-4">No add-ons added for this project yet.</td></tr>
                   @endforelse
                 </tbody>
               </table>

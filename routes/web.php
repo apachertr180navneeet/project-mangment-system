@@ -9,6 +9,7 @@ use App\Http\Controllers\LeadController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ProjectAddonController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectFeedbackController;
 use App\Http\Controllers\ProjectModuleController;
@@ -76,22 +77,34 @@ Route::middleware('auth')->group(function () {
     Route::patch('feedback/{feedback}/status', [ProjectFeedbackController::class, 'updateStatus'])->name('feedback.status');
     Route::resource('feedback', ProjectFeedbackController::class)->only(['index', 'store', 'update', 'destroy']);
 
+    Route::patch('addons/{addon}/status', [ProjectAddonController::class, 'updateStatus'])->name('addons.status');
+    Route::resource('addons', ProjectAddonController::class)->only(['index', 'store', 'update', 'destroy']);
+
     // Finance
     Route::get('payments/outstanding', [PaymentController::class, 'outstanding'])->name('payments.outstanding');
-    Route::resource('payments', PaymentController::class)->only(['index', 'create', 'store']);
+    Route::patch('payments/{payment}/status', [PaymentController::class, 'updateStatus'])->name('payments.status');
+    Route::resource('payments', PaymentController::class)->except(['show']);
 
     Route::get('invoices/{invoice}/preview', [InvoiceController::class, 'preview'])->name('invoices.preview');
-    Route::resource('invoices', InvoiceController::class)->only(['index', 'create', 'store']);
+    Route::patch('invoices/{invoice}/status', [InvoiceController::class, 'updateStatus'])->name('invoices.status');
+    Route::resource('invoices', InvoiceController::class)->except(['show']);
 
-    Route::resource('expenses', ExpenseController::class)->only(['index', 'create', 'store']);
+    Route::patch('expenses/{expense}/status', [ExpenseController::class, 'updateStatus'])->name('expenses.status');
+    Route::resource('expenses', ExpenseController::class)->except(['show']);
 
     // Communication
     Route::get('whatsapp', [WhatsAppController::class, 'index'])->name('whatsapp.index');
     Route::post('whatsapp/log', [WhatsAppController::class, 'log'])->name('whatsapp.log');
+    Route::delete('whatsapp/log/{log}', [WhatsAppController::class, 'destroyLog'])->name('whatsapp.log.destroy');
     Route::get('whatsapp/templates', [WhatsAppController::class, 'templates'])->name('whatsapp.templates');
+    Route::post('whatsapp/templates', [WhatsAppController::class, 'storeTemplate'])->name('whatsapp.templates.store');
+    Route::put('whatsapp/templates/{template}', [WhatsAppController::class, 'updateTemplate'])->name('whatsapp.templates.update');
+    Route::delete('whatsapp/templates/{template}', [WhatsAppController::class, 'destroyTemplate'])->name('whatsapp.templates.destroy');
 
     Route::get('reminders', [ReminderController::class, 'index'])->name('reminders.index');
     Route::post('reminders', [ReminderController::class, 'store'])->name('reminders.store');
+    Route::put('reminders/{reminder}', [ReminderController::class, 'update'])->name('reminders.update');
+    Route::delete('reminders/{reminder}', [ReminderController::class, 'destroy'])->name('reminders.destroy');
     Route::post('reminders/{reminder}/complete', [ReminderController::class, 'complete'])->name('reminders.complete');
 
     // Reports

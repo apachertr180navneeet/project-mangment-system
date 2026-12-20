@@ -51,7 +51,7 @@ class ProjectController extends Controller
         $clients = Client::orderBy('company')->get();
         $nextCode = 'GSG-P' . str_pad((string) ((Project::withTrashed()->max('id') ?? 0) + 1), 2, '0', STR_PAD_LEFT);
 
-        return view('projects.form', ['project' => null, 'clients' => $clients, 'nextCode' => $nextCode]);
+        return view('projects.create', ['clients' => $clients, 'nextCode' => $nextCode]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -65,7 +65,7 @@ class ProjectController extends Controller
 
     public function show(Project $project): View
     {
-        $project->load(['client', 'quotation', 'modules.milestone', 'tasks', 'milestones', 'payments', 'expenses', 'tests.module', 'feedbacks.module']);
+        $project->load(['client', 'quotation', 'modules.milestone', 'tasks', 'milestones', 'payments', 'expenses', 'tests.module', 'feedbacks.module', 'addons.module']);
         $fin = $project->financials();
 
         return view('projects.show', compact('project', 'fin'));
@@ -75,7 +75,7 @@ class ProjectController extends Controller
     {
         $clients = Client::orderBy('company')->get();
 
-        return view('projects.form', ['project' => $project, 'clients' => $clients, 'nextCode' => $project->code]);
+        return view('projects.edit', ['project' => $project, 'clients' => $clients]);
     }
 
     public function update(Request $request, Project $project): RedirectResponse

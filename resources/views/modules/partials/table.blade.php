@@ -23,7 +23,12 @@
               <div class="small text-muted">{{ $m->priority }}</div>
             </td>
             <td>
-              <div class="fw-medium text-dark">{{ $m->name }}</div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="fw-medium text-dark">{{ $m->name }}</span>
+                @if($m->is_addon)
+                  <span class="badge bg-soft-warning text-warning">Add-on</span>
+                @endif
+              </div>
               <div class="small text-muted">{{ $m->project?->name ?: '—' }}</div>
             </td>
             <td>
