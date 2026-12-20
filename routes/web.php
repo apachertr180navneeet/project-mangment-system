@@ -10,7 +10,9 @@ use App\Http\Controllers\MasterController;
 use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectFeedbackController;
 use App\Http\Controllers\ProjectModuleController;
+use App\Http\Controllers\ProjectTestController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\ReportController;
@@ -67,6 +69,12 @@ Route::middleware('auth')->group(function () {
     Route::post('tasks/{task}/comments', [TaskController::class, 'addComment'])->name('tasks.comments.add');
     Route::post('tasks/{task}/log-time', [TaskController::class, 'logTime'])->name('tasks.logTime');
     Route::resource('tasks', TaskController::class);
+
+    Route::patch('testing/{testing}/status', [ProjectTestController::class, 'updateStatus'])->name('testing.status');
+    Route::resource('testing', ProjectTestController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    Route::patch('feedback/{feedback}/status', [ProjectFeedbackController::class, 'updateStatus'])->name('feedback.status');
+    Route::resource('feedback', ProjectFeedbackController::class)->only(['index', 'store', 'update', 'destroy']);
 
     // Finance
     Route::get('payments/outstanding', [PaymentController::class, 'outstanding'])->name('payments.outstanding');

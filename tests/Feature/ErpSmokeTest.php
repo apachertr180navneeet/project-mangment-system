@@ -34,6 +34,8 @@ class ErpSmokeTest extends TestCase
             '/modules',
             '/milestones',
             '/tasks',
+            '/testing',
+            '/feedback',
             '/payments',
             '/payments/outstanding',
             '/invoices',
@@ -393,5 +395,37 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($user)->deleteJson("/milestones/{$mlsId}")
             ->assertStatus(200)->assertJson(['success' => true]);
         $this->assertSoftDeleted('milestones', ['id' => $mlsId]);
+
+        $tst = $this->actingAs($user)->postJson('/testing', [
+            'project_id' => $project->id,
+            'title' => 'Verify Login Flow',
+            'test_type' => 'Functional',
+            'severity' => 'High',
+            'status' => 'Pending',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $tstId = $tst->json('test.id');
+        $this->actingAs($user)->patchJson("/testing/{$tstId}/status", ['status' => 'Passed'])
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->actingAs($user)->deleteJson("/testing/{$tstId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('project_tests', ['id' => $tstId]);
+
+        $fb = $this->actingAs($user)->postJson('/feedback', [
+            'project_id' => $project->id,
+            'title' => 'Great UI Design',
+            'category' => 'UAT Approval',
+            'rating' => 5,
+            'feedback_date' => '2026-12-20',
+            'comments' => 'Looks clean and fast',
+            'status' => 'Open',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $fbId = $fb->json('feedback.id');
+        $this->actingAs($user)->patchJson("/feedback/{$fbId}/status", ['status' => 'Approved'])
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->actingAs($user)->deleteJson("/feedback/{$fbId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('project_feedbacks', ['id' => $fbId]);
     }
 }

@@ -140,6 +140,16 @@
                 Expenses <span class="badge bg-light text-dark border ms-1">{{ $project->expenses->count() }}</span>
               </button>
             </li>
+            <li class="nav-item">
+              <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tTesting">
+                QA &amp; Testing <span class="badge bg-light text-dark border ms-1">{{ $project->tests->count() }}</span>
+              </button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tFeedback">
+                Feedback <span class="badge bg-light text-dark border ms-1">{{ $project->feedbacks->count() }}</span>
+              </button>
+            </li>
           </ul>
         </div>
 
@@ -369,6 +379,84 @@
                     </tr>
                   @empty
                     <tr><td colspan="4" class="text-center text-muted py-4">No expenses logged yet.</td></tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- QA & Testing Tab -->
+          <div class="tab-pane fade" id="tTesting">
+            <div class="p-3 border-bottom bg-light d-flex justify-content-between align-items-center">
+              <span class="small text-muted">QA test cases &amp; module verification for this project</span>
+              <a href="{{ route('testing.index', ['project_id' => $project->id]) }}" class="btn btn-sm btn-primary">
+                <i data-lucide="plus" class="me-1"></i>Add / Manage Tests
+              </a>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-erp mb-0">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Test Case &amp; Module</th>
+                    <th>Type</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse($project->tests as $tst)
+                    <tr>
+                      <td class="fw-semibold text-primary font-monospace">{{ $tst->code }}</td>
+                      <td>
+                        <div class="fw-medium text-dark">{{ $tst->title }}</div>
+                        <div class="small text-muted">{{ $tst->module?->name ?: 'General' }}</div>
+                      </td>
+                      <td><span class="badge bg-light text-dark border">{{ $tst->test_type }}</span></td>
+                      <td class="small text-muted">{{ $tst->severity }}</td>
+                      <td>{!! ErpHelper::badge($tst->status) !!}</td>
+                    </tr>
+                  @empty
+                    <tr><td colspan="5" class="text-center text-muted py-4">No test cases logged for this project yet.</td></tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Client Feedback Tab -->
+          <div class="tab-pane fade" id="tFeedback">
+            <div class="p-3 border-bottom bg-light d-flex justify-content-between align-items-center">
+              <span class="small text-muted">Client UAT reviews &amp; feedback for this project</span>
+              <a href="{{ route('feedback.index', ['project_id' => $project->id]) }}" class="btn btn-sm btn-primary">
+                <i data-lucide="plus" class="me-1"></i>Add / Manage Feedback
+              </a>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-erp mb-0">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Feedback</th>
+                    <th>Category</th>
+                    <th>Rating</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse($project->feedbacks as $fb)
+                    <tr>
+                      <td class="fw-semibold text-primary font-monospace">{{ $fb->code }}</td>
+                      <td>
+                        <div class="fw-medium text-dark">{{ $fb->title }}</div>
+                        <div class="small text-muted text-truncate" style="max-width:240px;">{{ $fb->comments }}</div>
+                      </td>
+                      <td><span class="badge bg-light text-dark border">{{ $fb->category }}</span></td>
+                      <td class="small text-warning fw-semibold">{{ $fb->rating }}/5 ★</td>
+                      <td>{!! ErpHelper::badge($fb->status) !!}</td>
+                    </tr>
+                  @empty
+                    <tr><td colspan="5" class="text-center text-muted py-4">No client feedback logged for this project yet.</td></tr>
                   @endforelse
                 </tbody>
               </table>
