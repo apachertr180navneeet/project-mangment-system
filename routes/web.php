@@ -57,6 +57,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('milestones', [MilestoneController::class, 'index'])->name('milestones.index');
     Route::post('milestones', [MilestoneController::class, 'store'])->name('milestones.store');
+    Route::put('milestones/{milestone}', [MilestoneController::class, 'update'])->name('milestones.update');
+    Route::delete('milestones/{milestone}', [MilestoneController::class, 'destroy'])->name('milestones.destroy');
     Route::post('milestones/{milestone}/complete', [MilestoneController::class, 'complete'])->name('milestones.complete');
 
     Route::post('tasks/{task}/move', [TaskController::class, 'move'])->name('tasks.move');

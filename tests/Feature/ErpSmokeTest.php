@@ -376,5 +376,22 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($user)->deleteJson("/tasks/{$task->id}")
             ->assertStatus(200)->assertJson(['success' => true]);
         $this->assertSoftDeleted('tasks', ['id' => $task->id]);
+
+        $mls = $this->actingAs($user)->postJson('/milestones', [
+            'project_id' => $project->id,
+            'title' => 'Phase 1 Sign-off',
+            'due_date' => '2027-01-20',
+            'amount' => 60000,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $mlsId = $mls->json('milestone.id');
+        $this->actingAs($user)->postJson("/milestones/{$mlsId}/complete")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->actingAs($user)->getJson('/milestones')
+            ->assertStatus(200)
+            ->assertJsonStructure(['tableHtml', 'stats', 'total']);
+        $this->actingAs($user)->deleteJson("/milestones/{$mlsId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSoftDeleted('milestones', ['id' => $mlsId]);
     }
 }
