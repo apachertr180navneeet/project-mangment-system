@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Project;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -112,11 +113,70 @@ class ProjectController extends Controller
         return redirect()->route('projects.index')->with('success', 'Project deleted.');
     }
 
-    public function timeline(): View
+    public function timeline(Request $request): View
     {
-        $projects = Project::with('client')->orderBy('expected_delivery')->get();
+        $query = Project::with(['client', 'milestones']);
+        if ($q = $request->get('q')) {
+            $query->where(fn ($w) => $w->where('name', 'like', "%{$q}%")
+                ->orWhere('code', 'like', "%{$q}%")
+                ->orWhereHas('client', fn ($c) => $c->where('company', 'like', "%{$q}%")));
+        }
+        if ($status = $request->get('status')) {
+            $query->where('status', $status);
+        }
 
-        return view('projects.timeline', compact('projects'));
+        $projects = $query->orderBy('start_date')->orderBy('expected_delivery')->get();
+
+        $starts = $projects->map(fn ($p) => Carbon::parse($p->start_date ?: $p->created_at->toDateString()));
+        $ends = $projects->map(fn ($p) => Carbon::parse($p->expected_delivery ?: ($p->start_date ?: now()->addDays(30)->toDateString())));
+
+        $minStart = $starts->min() ? $starts->min()->copy()->startOfDay() : now()->startOfDay();
+        $maxEnd = $ends->max() ? $ends->max()->copy()->startOfDay() : now()->addDays(30)->startOfDay();
+        if ($maxEnd->lte($minStart)) {
+            $maxEnd = $minStart->copy()->addDays(30);
+        }
+
+        $totalDays = max(1, $minStart->diffInDays($maxEnd));
+        $today = now()->startOfDay();
+        $todayPct = ($today->gte($minStart) && $today->lte($maxEnd))
+            ? round(($minStart->diffInDays($today) / $totalDays) * 100, 2)
+            : null;
+
+        $timelineRows = $projects->map(function ($p) use ($minStart, $totalDays, $today) {
+            $start = Carbon::parse($p->start_date ?: $p->created_at->toDateString())->startOfDay();
+            $end = Carbon::parse($p->expected_delivery ?: $start->copy()->addDays(30)->toDateString())->startOfDay();
+            if ($end->lt($start)) {
+                $end = $start->copy()->addDays(1);
+            }
+
+            $offsetDays = max(0, $minStart->diffInDays($start, false));
+            $durationDays = max(1, $start->diffInDays($end));
+            $leftPct = min(94, round(($offsetDays / $totalDays) * 100, 2));
+            $widthPct = max(6, min(100 - $leftPct, round(($durationDays / $totalDays) * 100, 2)));
+
+            $isCompleted = in_array($p->status, ['Completed', 'Delivered'], true);
+            $isOverdue = ! $isCompleted && $p->status !== 'Cancelled' && $end->lt($today);
+
+            return [
+                'project' => $p,
+                'start' => $start,
+                'end' => $end,
+                'durationDays' => $durationDays,
+                'leftPct' => $leftPct,
+                'widthPct' => $widthPct,
+                'isCompleted' => $isCompleted,
+                'isOverdue' => $isOverdue,
+            ];
+        });
+
+        $stats = [
+            'total' => $timelineRows->count(),
+            'active' => $timelineRows->where('isCompleted', false)->where('isOverdue', false)->count(),
+            'overdue' => $timelineRows->where('isOverdue', true)->count(),
+            'completed' => $timelineRows->where('isCompleted', true)->count(),
+        ];
+
+        return view('projects.timeline', compact('timelineRows', 'minStart', 'maxEnd', 'todayPct', 'stats'));
     }
 
     private function validated(Request $request): array
